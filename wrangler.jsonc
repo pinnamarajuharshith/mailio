@@ -1,5 +1,5 @@
 {
-  // OpenInbox: one Worker serves the API, the web app (static assets), inbound mail (email())
+  // Mailio: one Worker serves the API, the web app (static assets), inbound mail (email())
   // and background jobs (scheduled()). The Deploy button reads this file and creates the D1
   // database, then writes its database_id here in your copy of the repo; a plain `wrangler deploy`
   // creates it too. The Worker applies its own migrations, and the deploy form asks for nothing.
@@ -18,7 +18,8 @@
     {
       "binding": "DB",
       "database_name": "openinbox",
-      "migrations_dir": "src/worker/db/migrations","database_id": "2da6fe16-2b80-49d5-a691-1ecb2c87285e"
+      "migrations_dir": "src/worker/db/migrations",
+      "database_id": "2da6fe16-2b80-49d5-a691-1ecb2c87285e"
     }
   ],
   // There is deliberately no R2 binding: R2 on a new account needs a payment method, and an R2

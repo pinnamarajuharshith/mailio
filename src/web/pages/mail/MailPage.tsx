@@ -169,6 +169,8 @@ function MailApp() {
         return;
       }
       const box = (mailboxes ?? []).find((m) => m.id === state?.mailboxId) ?? preferred!;
+      const from = state?.from ?? box.address;
+      const fromDisplayName = box.addresses.find((a) => a.address.toLowerCase() === from.toLowerCase())?.displayName || box.displayName;
       const full: ComposeState = {
         key: `c-${Date.now()}`,
         mailboxId: box.id,
@@ -177,7 +179,7 @@ function MailApp() {
         cc: [],
         bcc: [],
         subject: '',
-        html: withSignature('<p></p>', box.signature),
+        html: withSignature('<p></p>', box.signature, fromDisplayName),
         attachments: [],
         ...state,
       };
@@ -456,9 +458,9 @@ function MailApp() {
   // The browser tab shows the unread count.
   useEffect(() => {
     const unread = (mailboxes ?? []).reduce((n, m) => n + (m.unread.inbox ?? 0), 0);
-    document.title = unread ? `(${unread}) Inbox · OpenInbox` : 'OpenInbox';
+    document.title = unread ? `(${unread}) Inbox · Mailio` : 'Mailio';
     return () => {
-      document.title = 'OpenInbox';
+      document.title = 'Mailio';
     };
   }, [mailboxes]);
 

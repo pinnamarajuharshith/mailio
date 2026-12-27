@@ -8,6 +8,8 @@ export interface AppSettings {
   instanceName: string;
   logoUrl: string | null;
   faviconUrl: string | null;
+  signatureLogoUrl: string | null;
+  companyWebsite: string | null;
   appUrl: string | null;
   cfAccountId: string | null;
   cfAccountName: string | null;
@@ -34,6 +36,8 @@ const KEYS: Record<keyof AppSettings, string> = {
   instanceName: 'instance.name',
   logoUrl: 'instance.logo_url',
   faviconUrl: 'instance.favicon_url',
+  signatureLogoUrl: 'instance.signature_logo_url',
+  companyWebsite: 'instance.website',
   appUrl: 'app.url',
   cfAccountId: 'cf.account_id',
   cfAccountName: 'cf.account_name',
@@ -59,9 +63,11 @@ const NUMERIC = new Set<keyof AppSettings>(['setupCompletedAt', 'keyGeneratedAt'
 
 const DEFAULTS: AppSettings = {
   setupCompletedAt: null,
-  instanceName: 'OpenInbox',
+  instanceName: 'Mailio',
   logoUrl: null,
   faviconUrl: null,
+  signatureLogoUrl: null,
+  companyWebsite: null,
   appUrl: null,
   cfAccountId: null,
   cfAccountName: null,

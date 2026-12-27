@@ -10,7 +10,7 @@ export interface R2Config {
   bucket: string;
   accessKeyId: string;
   secretAccessKey: string;
-  // The keys are derived from OpenInbox's Cloudflare API token (r2KeysFromToken), and follow it
+  // The keys are derived from Mailio's Cloudflare API token (r2KeysFromToken), and follow it
   // when the token is replaced.
   fromToken?: boolean;
   // Only for tests and S3-compatible mocks.
@@ -18,7 +18,7 @@ export interface R2Config {
 }
 
 // R2's S3 API accepts a Cloudflare API token that has R2 permission: the token's id is the access
-// key id and the SHA-256 of its value the secret access key. OpenInbox's own token has Workers R2
+// key id and the SHA-256 of its value the secret access key. Mailio's own token has Workers R2
 // Storage: Edit, so the person needn't create separate S3 keys.
 export async function r2KeysFromToken(cf: Cloudflare, token: string, accountId: string): Promise<{ accessKeyId: string; secretAccessKey: string }> {
   let id: string | undefined;
@@ -87,8 +87,8 @@ export class R2S3Store implements BlobStore {
 
   // Put, read back and delete a test object: proves the credentials and bucket work.
   async selfTest(): Promise<void> {
-    const key = `openinbox-selftest/${crypto.randomUUID()}`;
-    const payload = new TextEncoder().encode(`openinbox ${new Date().toISOString()}`);
+    const key = `mailio-selftest/${crypto.randomUUID()}`;
+    const payload = new TextEncoder().encode(`mailio ${new Date().toISOString()}`);
     await this.put(key, payload, 'text/plain');
     const back = await this.get(key);
     await this.delete([key]);

@@ -1,5 +1,5 @@
 // Attachment storage setup: the bucket step shows done as soon as the bucket exists, and R2 can be
-// turned on with the S3 keys of OpenInbox's own Cloudflare token.
+// turned on with the S3 keys of Mailio's own Cloudflare token.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { env } from 'cloudflare:test';
 import { useFakeApis } from '../helpers/fake';
@@ -24,23 +24,23 @@ describe('attachment storage', () => {
     fake.state.r2Enabled = true;
     fake.state.buckets.push('photos');
     expect(await admin.get('/api/admin/storage')).toMatchObject({ r2Enabled: true, bucketPermission: true, configured: false, buckets: ['photos'] });
-    await admin.post('/api/admin/storage/bucket', { bucket: 'openinbox-mail' });
-    expect((await admin.get('/api/admin/storage')).buckets).toEqual(['photos', 'openinbox-mail']);
+    await admin.post('/api/admin/storage/bucket', { bucket: 'mailio-mail' });
+    expect((await admin.get('/api/admin/storage')).buckets).toEqual(['photos', 'mailio-mail']);
   });
 
   const r2Config = async () => decryptJson<R2Config>(env, (await loadSettings(env.DB, true)).r2Enc!);
 
-  it("turns R2 on with the keys of OpenInbox's own Cloudflare token, which follow a new token", async () => {
+  it("turns R2 on with the keys of Mailio's own Cloudflare token, which follow a new token", async () => {
     fake.state.r2Enabled = true;
-    await admin.post('/api/admin/storage/r2/token', { bucket: 'openinbox-mail' });
+    await admin.post('/api/admin/storage/r2/token', { bucket: 'mailio-mail' });
     // The bucket is created, and a test object went through R2's S3 API with the token's id.
-    expect(fake.state.buckets).toEqual(['openinbox-mail']);
-    expect(fake.state.requests.filter((r) => r.url.startsWith('r2/acc_test/openinbox-mail/')).map((r) => [r.method, (r.body as { akid: string }).akid])).toEqual([
+    expect(fake.state.buckets).toEqual(['mailio-mail']);
+    expect(fake.state.requests.filter((r) => r.url.startsWith('r2/acc_test/mailio-mail/')).map((r) => [r.method, (r.body as { akid: string }).akid])).toEqual([
       ['PUT', 'tok'],
       ['GET', 'tok'],
       ['DELETE', 'tok'],
     ]);
-    expect(await admin.get('/api/admin/storage')).toMatchObject({ mode: 'r2', configured: true, fromToken: true, bucket: 'openinbox-mail' });
+    expect(await admin.get('/api/admin/storage')).toMatchObject({ mode: 'r2', configured: true, fromToken: true, bucket: 'mailio-mail' });
     // Access key id: the token's id. Secret: the SHA-256 of the token.
     expect(await r2Config()).toMatchObject({ accessKeyId: 'tok', secretAccessKey: await sha256Hex('test-cf-token'), fromToken: true });
     // Mail with an attachment is kept in R2.
@@ -55,7 +55,7 @@ describe('attachment storage', () => {
   it('says what is missing when the token has no R2 access', async () => {
     fake.state.r2Enabled = true;
     fake.state.s3Keys = [];
-    expect(await admin.status('POST', '/api/admin/storage/r2/token', { bucket: 'openinbox-mail' })).toBe(400);
+    expect(await admin.status('POST', '/api/admin/storage/r2/token', { bucket: 'mailio-mail' })).toBe(400);
     expect((await admin.get('/api/admin/storage')).configured).toBe(false);
   });
 });

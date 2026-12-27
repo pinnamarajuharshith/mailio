@@ -298,7 +298,7 @@ function ProviderCard({ provider: p, onChanged }: { provider: ProviderInfo; onCh
           )
         }
       >
-        OpenInbox stops sending through it. DNS records stay in place. Domains set to send through it must be switched first.
+        Mailio stops sending through it. DNS records stay in place. Domains set to send through it must be switched first.
       </ConfirmDialog>
     </Card>
   );
@@ -322,8 +322,8 @@ function credentialFields(type: ProviderType) {
 }
 
 const KEY_HELP: Record<ProviderType, { href: string; text: string }> = {
-  cloudflare: { href: 'https://developers.cloudflare.com/email-service/', text: 'Sends with the Cloudflare API token OpenInbox already uses, so there is no key to paste. Cloudflare requires a Workers Paid plan, and each sending domain has to be onboarded in the dashboard first.' },
-  resend: { href: 'https://resend.com/api-keys', text: 'Create a key with Full access in Resend → API Keys (full access lets OpenInbox verify domains for you).' },
+  cloudflare: { href: 'https://developers.cloudflare.com/email-service/', text: 'Sends with the Cloudflare API token Mailio already uses, so there is no key to paste. Cloudflare requires a Workers Paid plan, and each sending domain has to be onboarded in the dashboard first.' },
+  resend: { href: 'https://resend.com/api-keys', text: 'Create a key with Full access in Resend → API Keys (full access lets Mailio verify domains for you).' },
   brevo: { href: 'https://app.brevo.com/settings/keys/api', text: 'Create an API key in Brevo → SMTP & API → API Keys.' },
   mailjet: { href: 'https://app.mailjet.com/account/apikeys', text: 'Find your API key and secret key in Mailjet → Account settings → API Key Management.' },
   smtp: { href: '', text: 'Use port 587 (STARTTLS) or 465 (TLS). Port 25 is blocked on Cloudflare Workers.' },
@@ -448,7 +448,7 @@ function ConnectDialog({ type, onClose, onConnected }: { type: ProviderType; onC
             </Field>
             <p className="-mt-1.5 text-xs text-muted sm:col-span-2">Leave empty for no cap.</p>
           </div>
-          {info.hasDomainApi && <p className="text-xs text-muted text-pretty">After connecting, OpenInbox registers each of your domains with {info.label} and writes the DNS records it asks for.</p>}
+          {info.hasDomainApi && <p className="text-xs text-muted text-pretty">After connecting, Mailio registers each of your domains with {info.label} and writes the DNS records it asks for.</p>}
         </form>
       )}
     </Dialog>
@@ -573,7 +573,7 @@ function CloudflareSection() {
   const { run, busy } = useAction();
   const data = cf.data;
   const others = (data?.accounts?.length ?? 1) - 1;
-  const source = data?.source === 'secret' ? 'token from the CF_API_TOKEN secret' : data?.source === 'stored' ? 'token pasted in OpenInbox' : 'no token';
+  const source = data?.source === 'secret' ? 'token from the CF_API_TOKEN secret' : data?.source === 'stored' ? 'token pasted in Mailio' : 'no token';
   return (
     <Card>
       <CardHeader
@@ -709,7 +709,7 @@ interface StorageInfo {
   r2Enabled: boolean | null;
   bucketPermission: boolean;
   buckets?: string[];
-  // The S3 keys come from OpenInbox's own Cloudflare token.
+  // The S3 keys come from Mailio's own Cloudflare token.
   fromToken?: boolean;
   accountId: string | null;
   summary: { d1Bytes: number | null; messages: number };
@@ -717,7 +717,7 @@ interface StorageInfo {
 
 function StorageSection() {
   const storage = useQuery({ queryKey: ['admin', 'storage'], queryFn: () => get<StorageInfo>('/admin/storage') });
-  const [bucket, setBucket] = useState('openinbox-mail');
+  const [bucket, setBucket] = useState('mailio-mail');
   const [manual, setManual] = useState(false);
   const { run, busy } = useAction();
   const invalidate = useInvalidate();
@@ -801,8 +801,8 @@ function StorageSection() {
                 {s?.bucketPermission && (
                   <div className="mb-3">
                     {s.configured && s.fromToken
-                      ? 'On, with the S3 keys of OpenInbox’s Cloudflare token.'
-                      : 'OpenInbox can use the S3 keys of its own Cloudflare token, which already has R2 access: nothing to create or paste.'}
+                      ? 'On, with the S3 keys of Mailio’s Cloudflare token.'
+                      : 'Mailio can use the S3 keys of its own Cloudflare token, which already has R2 access: nothing to create or paste.'}
                     {!(s.configured && s.fromToken) && (
                       <div className="mt-2 flex flex-wrap items-center gap-3">
                         <Button variant="primary" loading={busy === 'token-keys'} onClick={() => run('token-keys', () => post('/admin/storage/r2/token', { bucket }).then(refresh), 'Attachments are on')}>

@@ -1,14 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { zipSync } from 'fflate';
 import { CalendarClock, Download, FileUp, Funnel, PenLine, Plus, Tag, Trash, Forward, Archive } from 'lucide-react';
 import { del, get, patch, post, put, api, ApiError, errorText } from '../../lib/api';
 import { useAction, useInvalidate } from '../../lib/hooks';
+import { useIsAdmin, useSession } from '../../lib/session';
 import { cleanSignature } from '../../lib/sanitize';
 import { cn, downloadBlob } from '../../lib/utils';
 import { streamMbox, formatMboxEntry, parseGmailLabels } from '../../lib/mbox';
 import { LABEL_COLORS } from '../../../shared/constants';
+import {
+  buildSignatureHtml,
+  hasSignatureNamePlaceholder,
+  replaceNameWithPlaceholder,
+  resolveSignatureLogoUrl,
+  type SignatureProfile,
+} from '../../../shared/signature';
 import type { Label, Mailbox } from '../../lib/types';
 import { Button } from '../../components/ui/button';
 import { Checkbox, Field, Input, Select, Switch, Textarea } from '../../components/ui/form';
@@ -18,6 +26,7 @@ import { labelChip, labelDot } from '../mail/labels';
 
 interface BoxSettings {
   signature: string;
+  signatureProfile: SignatureProfile | null;
   autoReply: { enabled: boolean; subject: string; body: string; startAt?: number | null; endAt?: number | null } | null;
   forwardTo: string[];
   displayName: string;
@@ -99,25 +108,191 @@ function useBoxSettings(box: Mailbox, watchPending = false) {
 
 function Signature({ box }: { box: Mailbox }) {
   const { s, setS, save, busy } = useBoxSettings(box);
+  const { data: session } = useSession();
+  const isAdmin = useIsAdmin();
   if (!s) return <PageSpinner />;
+
+  const profile: SignatureProfile = s.signatureProfile ?? (s.signature.trim() ? { mode: 'custom' } : { mode: 'template' });
+  const isTemplate = profile.mode === 'template';
+  const branding = {
+    companyName: session?.instanceName ?? '',
+    website: session?.companyWebsite ?? null,
+    logoUrl: session?.signatureLogoUrl || session?.logoUrl || null,
+    appUrl: session?.appUrl ?? null,
+  };
+  const activeLogoUrl = resolveSignatureLogoUrl(branding.logoUrl, branding.appUrl);
+  const isSvgLogo = !!activeLogoUrl && /\.svg(\?|$)/i.test(activeLogoUrl);
+  const previewRaw = isTemplate
+    ? buildSignatureHtml({ displayName: s.displayName, fallbackEmail: box.address, profile, branding })
+    : s.signature;
+  const previewHtml = previewRaw ? cleanSignature(previewRaw, isTemplate ? undefined : s.displayName) : '';
+  const replacedSignature = replaceNameWithPlaceholder(s.signature, s.displayName);
+  const canUseSenderName =
+    !isTemplate && box.canSend && !!s.displayName.trim() && !hasSignatureNamePlaceholder(s.signature) && replacedSignature !== s.signature;
+
+  const setProfile = (patch: Partial<SignatureProfile>) =>
+    setS({ ...s, signatureProfile: { ...profile, ...patch } });
+
   return (
     <Card>
-      <CardHeader icon={<PenLine className="h-5 w-5" />} title="Name and signature" description={box.canSend ? undefined : 'You can read this inbox but not send from it.'} />
+      <CardHeader
+        icon={<PenLine className="h-5 w-5" />}
+        title="Name and signature"
+        description={box.canSend ? undefined : 'You can read this inbox but not send from it.'}
+        action={
+          <div className="inline-flex rounded-lg border border-border bg-surface-2 p-0.5 text-xs">
+            <button
+              type="button"
+              disabled={!box.canSend}
+              onClick={() => setProfile({ mode: 'template' })}
+              className={cn(
+                'rounded-md px-2.5 py-1 font-medium transition-colors disabled:opacity-50',
+                isTemplate ? 'bg-surface text-fg shadow-sm' : 'text-muted hover:text-fg',
+              )}
+            >
+              Template
+            </button>
+            <button
+              type="button"
+              disabled={!box.canSend}
+              onClick={() => setProfile({ mode: 'custom' })}
+              className={cn(
+                'rounded-md px-2.5 py-1 font-medium transition-colors disabled:opacity-50',
+                !isTemplate ? 'bg-surface text-fg shadow-sm' : 'text-muted hover:text-fg',
+              )}
+            >
+              Custom HTML
+            </button>
+          </div>
+        }
+      />
       <div className="space-y-4 p-5">
-        <Field label="Sender name">
-          <Input value={s.displayName} onChange={(e) => setS({ ...s, displayName: e.target.value })} disabled={!box.canSend} />
-        </Field>
-        <Field label="Signature" hint="Plain text or HTML, such as a signature from a generator. Tables, images, links and styles are kept; scripts and positioning are removed.">
-          <Textarea value={s.signature} onChange={(e) => setS({ ...s, signature: e.target.value })} rows={4} className="font-mono text-[13px]" disabled={!box.canSend} />
-        </Field>
-        {s.signature && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Sender name" hint="Used in the From header and your signature.">
+            <Input value={s.displayName} onChange={(e) => setS({ ...s, displayName: e.target.value })} disabled={!box.canSend} placeholder="Your name" />
+          </Field>
+          {isTemplate && (
+            <Field label="Title / role (optional)">
+              <Input
+                value={profile.title ?? ''}
+                onChange={(e) => setProfile({ title: e.target.value })}
+                disabled={!box.canSend}
+                placeholder="Managing Partner & Lead Systems Architect"
+              />
+            </Field>
+          )}
+        </div>
+
+        {isTemplate ? (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Email" hint={`Leave blank to use ${box.address}.`}>
+                <Input
+                  type="email"
+                  value={profile.email ?? ''}
+                  onChange={(e) => setProfile({ email: e.target.value })}
+                  disabled={!box.canSend}
+                  placeholder={box.address}
+                />
+              </Field>
+              <Field label="Phone number (optional)">
+                <Input
+                  type="tel"
+                  value={profile.phone ?? ''}
+                  onChange={(e) => setProfile({ phone: e.target.value })}
+                  disabled={!box.canSend}
+                  placeholder="+91 98765 43210"
+                />
+              </Field>
+            </div>
+            <Field label="Greeting (optional)">
+              <Input
+                value={profile.greeting ?? ''}
+                onChange={(e) => setProfile({ greeting: e.target.value })}
+                disabled={!box.canSend}
+                placeholder="Best regards,"
+              />
+            </Field>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface-2 px-3.5 py-2.5 text-xs text-muted">
+              <div className="flex items-center gap-3">
+                {activeLogoUrl && (
+                  <img src={activeLogoUrl} alt="" className="h-8 w-8 rounded border border-border bg-white object-contain p-0.5" />
+                )}
+                <div>
+                  <div className="font-medium text-fg">{branding.companyName || 'Company name not set'}</div>
+                  <div>
+                    {branding.website ? branding.website : 'Website not set'}
+                    {' · '}
+                    {activeLogoUrl ? (isSvgLogo ? 'SVG logo (Gmail may block SVG)' : 'Logo from Admin settings') : 'No logo set'}
+                  </div>
+                </div>
+              </div>
+              {isAdmin && (
+                <Link to="/admin/settings" className="font-medium text-primary-text hover:underline">
+                  Edit in Admin → Settings
+                </Link>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            <Field
+              label="Signature"
+              hint="Plain text or HTML, such as a signature from a generator. Use {{name}} to insert the sender name. Tables, images, links and styles are kept; scripts and positioning are removed."
+            >
+              <Textarea value={s.signature} onChange={(e) => setS({ ...s, signature: e.target.value })} rows={4} className="font-mono text-[13px]" disabled={!box.canSend} />
+            </Field>
+            {canUseSenderName && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface-2 px-3 py-2 text-xs text-muted">
+                <span>
+                  Replace your name in the signature with <code className="rounded bg-surface px-1 py-0.5 font-mono text-fg">{'{{name}}'}</code> so it updates automatically with your sender name.
+                </span>
+                <Button size="xs" variant="secondary" onClick={() => setS({ ...s, signature: replacedSignature })}>
+                  Use sender name
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+
+        {previewHtml && (
           <div>
             <div className="mb-1.5 text-[12.5px] font-medium">Preview</div>
-            <div className="rounded-lg border border-border bg-surface-2 p-3 text-[13px]" dangerouslySetInnerHTML={{ __html: cleanSignature(s.signature) }} />
+            <div
+              className="overflow-x-auto rounded-lg border border-border bg-white p-4 text-[13px] text-[#1a1a1a]"
+              dangerouslySetInnerHTML={{ __html: previewHtml }}
+            />
           </div>
         )}
         <div className="flex justify-end">
-          <Button variant="primary" disabled={!box.canSend} loading={busy === 'sig'} onClick={() => save('sig', { displayName: s.displayName, signature: cleanSignature(s.signature) }, 'Saved')}>
+          <Button
+            variant="primary"
+            disabled={!box.canSend}
+            loading={busy === 'sig'}
+            onClick={() =>
+              save(
+                'sig',
+                isTemplate
+                  ? {
+                      displayName: s.displayName,
+                      signatureProfile: {
+                        mode: 'template',
+                        title: profile.title?.trim() ?? '',
+                        phone: profile.phone?.trim() ?? '',
+                        email: profile.email?.trim() ?? '',
+                        greeting: profile.greeting?.trim() ?? '',
+                      },
+                      signature: cleanSignature(previewRaw),
+                    }
+                  : {
+                      displayName: s.displayName,
+                      signatureProfile: { mode: 'custom' },
+                      signature: cleanSignature(s.signature),
+                    },
+                'Saved',
+              )
+            }
+          >
             Save
           </Button>
         </div>

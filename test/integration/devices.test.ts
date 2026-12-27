@@ -36,7 +36,7 @@ describe('connecting a phone', () => {
 
   it('pairs by QR code once the person allows it, and hands over the key once', async () => {
     const p = await start();
-    expect(p.url).toMatch(/^openinbox:\/\/pair\?v=1&/);
+    expect(p.url).toMatch(/^mailio:\/\/pair\?v=1&/);
     expect(p.server).toBe(ORIGIN);
     expect(p.shortCode).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
 

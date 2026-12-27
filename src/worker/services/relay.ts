@@ -1,5 +1,5 @@
 // Domains whose zone sits in another Cloudflare account. Email Routing hands a zone's mail only to
-// a Worker in that zone's own account, so OpenInbox installs a small relay Worker there
+// a Worker in that zone's own account, so Mailio installs a small relay Worker there
 // (cloudflare/relay-worker.js) that passes each message on over HTTPS. The relay proves itself
 // with a secret derived from ENCRYPTION_KEY and the account id (nothing new to store or rotate),
 // and it may deliver only to domains in its own account.
@@ -38,7 +38,7 @@ async function secretMatches(env: Env, accountId: string, given: string): Promis
   return false;
 }
 
-// Uploads the relay Worker to the account, or updates it (its code, OpenInbox's address, the
+// Uploads the relay Worker to the account, or updates it (its code, Mailio's address, the
 // secret). Safe to run again.
 export async function installRelay(cf: Cloudflare, env: Env, settings: AppSettings, accountId: string, appBase: string): Promise<void> {
   const metadata = {
@@ -99,7 +99,7 @@ function envelopeHeader(req: Request, name: string): string {
 export async function handleRelayed(env: Env, ctx: ExecutionContext, accountId: string, req: Request): Promise<RelayAnswer> {
   const auth = req.headers.get('authorization') ?? '';
   const given = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-  if (!given || !(await secretMatches(env, accountId, given))) throw new HttpError(401, 'relay_auth', 'This relay is not known to OpenInbox.');
+  if (!given || !(await secretMatches(env, accountId, given))) throw new HttpError(401, 'relay_auth', 'This relay is not known to Mailio.');
   const to = envelopeHeader(req, 'x-envelope-to');
   const from = envelopeHeader(req, 'x-envelope-from');
   if (!to) throw badRequest('X-Envelope-To is missing.');

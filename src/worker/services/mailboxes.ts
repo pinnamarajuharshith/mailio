@@ -5,6 +5,7 @@ import { badRequest, conflict, notFound } from '../lib/errors';
 import { isValidAddress, normalizeAddress, VALID_LOCAL_PART } from '../mail/address';
 import { sanitizeSignature } from '../mail/signature';
 import { parseJson } from '../lib/json';
+import { buildSignatureHtml, type SignatureBranding, type SignatureProfile } from '../../shared/signature';
 
 export interface MailboxRow {
   id: number;
@@ -13,10 +14,26 @@ export interface MailboxRow {
   display_name: string;
   kind: 'personal' | 'shared';
   signature: string;
+  signature_profile: string | null;
   auto_reply: string | null;
   forward_to: string;
   state: number;
   created_at: number;
+}
+
+export function brandingFromSettings(s: {
+  instanceName: string;
+  companyWebsite: string | null;
+  signatureLogoUrl: string | null;
+  logoUrl: string | null;
+  appUrl: string | null;
+}): SignatureBranding {
+  return {
+    companyName: s.instanceName,
+    website: s.companyWebsite,
+    logoUrl: s.signatureLogoUrl || s.logoUrl,
+    appUrl: s.appUrl,
+  };
 }
 
 export interface AutoReply {
@@ -180,15 +197,32 @@ export async function setMembers(db: D1Database, mailboxId: number, members: { u
 export async function updateMailbox(
   db: D1Database,
   id: number,
-  patch: { displayName?: string; kind?: 'personal' | 'shared'; signature?: string; autoReply?: AutoReply | null; forwardTo?: string[] },
+  patch: {
+    displayName?: string;
+    kind?: 'personal' | 'shared';
+    signature?: string;
+    signatureProfile?: SignatureProfile | null;
+    autoReply?: AutoReply | null;
+    forwardTo?: string[];
+  },
+  branding?: SignatureBranding,
 ): Promise<void> {
   const m = await getMailbox(db, id);
+  const displayName = patch.displayName?.trim() ?? m.display_name;
+  const profile = patch.signatureProfile === undefined ? parseJson<SignatureProfile | null>(m.signature_profile, null) : patch.signatureProfile;
+  const nextSignature =
+    profile?.mode === 'template' && branding
+      ? await sanitizeSignature(buildSignatureHtml({ displayName, fallbackEmail: m.address, profile, branding }))
+      : patch.signature === undefined
+        ? m.signature
+        : await sanitizeSignature(patch.signature);
   await run(
     db,
-    'UPDATE mailboxes SET display_name = ?, kind = ?, signature = ?, auto_reply = ?, forward_to = ? WHERE id = ?',
-    patch.displayName?.trim() ?? m.display_name,
+    'UPDATE mailboxes SET display_name = ?, kind = ?, signature = ?, signature_profile = ?, auto_reply = ?, forward_to = ? WHERE id = ?',
+    displayName,
     patch.kind ?? m.kind,
-    patch.signature === undefined ? m.signature : await sanitizeSignature(patch.signature),
+    nextSignature,
+    patch.signatureProfile === undefined ? m.signature_profile : patch.signatureProfile ? JSON.stringify(patch.signatureProfile) : null,
     patch.autoReply === undefined ? m.auto_reply : patch.autoReply ? JSON.stringify(patch.autoReply) : null,
     patch.forwardTo === undefined ? m.forward_to : JSON.stringify(patch.forwardTo),
     id,
@@ -198,6 +232,7 @@ export async function updateMailbox(
 export function mailboxSettings(m: MailboxRow) {
   return {
     signature: m.signature,
+    signatureProfile: parseJson<SignatureProfile | null>(m.signature_profile, null),
     autoReply: parseJson<AutoReply | null>(m.auto_reply, null),
     forwardTo: parseJson<string[]>(m.forward_to, []),
   };

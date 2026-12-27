@@ -59,7 +59,7 @@ setup.post('/claim', async (c) => {
   const inspection = await inspectZone(cf, input.zoneId, settings);
   if (inspection.relayed) throw badRequest(`${inspection.name} is in another Cloudflare account. Start with a domain in this Worker's account; add the others in Admin → Domains afterwards.`);
   if (inspection.mxState === 'other' && !input.replaceMx) {
-    throw new HttpError(409, 'mx_conflict', `${inspection.name} already receives mail elsewhere. Confirm that OpenInbox should take over its mail.`, {
+    throw new HttpError(409, 'mx_conflict', `${inspection.name} already receives mail elsewhere. Confirm that Mailio should take over its mail.`, {
       mx: inspection.mx,
     });
   }

@@ -247,14 +247,14 @@ account.post('/push/test', async (c) => {
   const count = await notifyUser(c.env, user.id, {
     title: 'Test notification',
     body: 'Notifications for new mail work on this device.',
-    tag: 'openinbox-test',
+    tag: 'mailio-test',
     url: '/mail/all/inbox',
   });
   return c.json({ ok: true, sent: count });
 });
 
 
-// Phones (the OpenInbox mobile app), connected by QR code: services/devices.ts.
+// Phones (the Mailio mobile app), connected by QR code: services/devices.ts.
 
 account.get('/devices', async (c) => c.json(await listDevices(c.env.DB, currentUser(c).id)));
 

@@ -98,7 +98,7 @@ function StartPage() {
   const value: 'admin' | 'mail' = user?.preferences?.startPage === 'mail' ? 'mail' : 'admin';
   return (
     <Card>
-      <CardHeader title="Start page" description="Where OpenInbox opens when you sign in or visit the home address." />
+      <CardHeader title="Start page" description="Where Mailio opens when you sign in or visit the home address." />
       <div className="p-5">
         <Field label="Default page">
           <div className="flex flex-wrap items-center gap-3">
@@ -223,7 +223,7 @@ function Appearance() {
                 <Smartphone className="h-4 w-4" /> Phone & device push notifications
               </div>
               <div className="text-xs text-muted">
-                Receive real-time notifications even when OpenInbox and your browser are closed.
+                Receive real-time notifications even when Mailio and your browser are closed.
               </div>
             </div>
             {pushSupported ? (
@@ -241,7 +241,7 @@ function Appearance() {
           {isIos && !isStandalone && (
             <div className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200">
               <strong>iPhone / iPad Notice:</strong> Safari only permits push notifications when added to your Home Screen.
-              Tap the <strong>Share</strong> button (square with arrow) and choose <strong>Add to Home Screen</strong>, then open OpenInbox from your Home Screen to enable notifications.
+              Tap the <strong>Share</strong> button (square with arrow) and choose <strong>Add to Home Screen</strong>, then open Mailio from your Home Screen to enable notifications.
             </div>
           )}
 
@@ -272,7 +272,7 @@ function Appearance() {
               <div className="flex items-center gap-2 text-sm font-medium">
                 <Bell className="h-4 w-4" /> In-tab desktop notifications
               </div>
-              <div className="text-xs text-muted">Notify about new inbox mail while OpenInbox is open in a background tab (this browser only).</div>
+              <div className="text-xs text-muted">Notify about new inbox mail while Mailio is open in a background tab (this browser only).</div>
             </div>
             <Switch checked={notify} onChange={toggleNotify} label="Desktop notifications" />
           </div>

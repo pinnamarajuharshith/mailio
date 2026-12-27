@@ -28,7 +28,7 @@ import { newId } from '../lib/ids';
 export const DOMAIN_STEPS = [
   { id: 'routing', label: 'Turn on Email Routing' },
   { id: 'relay', label: "Install the relay Worker in the domain's Cloudflare account" },
-  { id: 'catchall', label: 'Route all mail for the domain to OpenInbox' },
+  { id: 'catchall', label: 'Route all mail for the domain to Mailio' },
   { id: 'dmarc', label: 'Add a DMARC record' },
   { id: 'verify', label: 'Check that mail can arrive' },
 ] as const;
@@ -57,7 +57,7 @@ export interface DomainRow {
   health: string;
   health_checked_at: number | null;
   app_hostname: string | null;
-  account_id: string | null; // the zone's Cloudflare account, when it is not OpenInbox's own
+  account_id: string | null; // the zone's Cloudflare account, when it is not Mailio's own
   created_at: number;
 }
 
@@ -66,7 +66,7 @@ export function stepsFor(d: Pick<DomainRow, 'account_id'>) {
   return DOMAIN_STEPS.filter((s) => s.id !== 'relay' || !!d.account_id);
 }
 
-// The Worker the domain's catch-all hands mail to: OpenInbox itself, or the relay in the
+// The Worker the domain's catch-all hands mail to: Mailio itself, or the relay in the
 // domain's own account.
 export function mailWorker(settings: Pick<AppSettings, 'cfWorkerName'>, d: Pick<DomainRow, 'account_id'>): string | null {
   if (!settings.cfWorkerName) return null;
@@ -89,7 +89,7 @@ export async function requireCf(env: Env, settings: AppSettings): Promise<Cloudf
 
 export function requireWorker(settings: AppSettings): { accountId: string; workerName: string } {
   if (!settings.cfAccountId || !settings.cfWorkerName) {
-    throw new HttpError(409, 'worker_unknown', 'OpenInbox has not identified its Worker yet. Open the setup page from the workers.dev address.');
+    throw new HttpError(409, 'worker_unknown', 'Mailio has not identified its Worker yet. Open the setup page from the workers.dev address.');
   }
   return { accountId: settings.cfAccountId, workerName: settings.cfWorkerName };
 }
@@ -98,16 +98,16 @@ export interface MxInspection {
   zoneId: string;
   name: string;
   account: { id: string; name: string } | null;
-  // In another Cloudflare account than OpenInbox's Worker: mail arrives through a relay.
+  // In another Cloudflare account than Mailio's Worker: mail arrives through a relay.
   relayed: boolean;
   mx: { host: string; priority?: number }[];
   mxState: 'none' | 'cloudflare' | 'other';
   routing: { enabled: boolean; status: string } | null;
-  catchAll: 'openinbox' | 'other' | 'none';
+  catchAll: 'mailio' | 'other' | 'none';
   conflicts: { address: string; action: string }[];
 }
 
-// What a zone looks like before OpenInbox takes over its mail.
+// What a zone looks like before Mailio takes over its mail.
 export async function inspectZone(cf: Cloudflare, zoneId: string, settings: Pick<AppSettings, 'cfWorkerName' | 'cfAccountId'>): Promise<MxInspection> {
   const zone = await cf.get<{ id: string; name: string; account?: { id: string; name: string } }>(`/zones/${zoneId}`);
   const relayed = !!(zone.account?.id && settings.cfAccountId && zone.account.id !== settings.cfAccountId);
@@ -124,7 +124,7 @@ export async function inspectZone(cf: Cloudflare, zoneId: string, settings: Pick
     const r = await getRouting(cf, zoneId);
     routing = { enabled: r.enabled, status: r.status };
     const rule = await getCatchAll(cf, zoneId);
-    catchAll = workerName && catchAllTargetsWorker(rule, workerName) ? 'openinbox' : rule?.enabled ? 'other' : 'none';
+    catchAll = workerName && catchAllTargetsWorker(rule, workerName) ? 'mailio' : rule?.enabled ? 'other' : 'none';
     if (workerName) conflicts = conflictingRules(await listRules(cf, zoneId), workerName).map(({ address, action }) => ({ address, action }));
   } catch {
     // Email Routing was never set up on this zone.
@@ -132,7 +132,7 @@ export async function inspectZone(cf: Cloudflare, zoneId: string, settings: Pick
   return { zoneId, name: zone.name, account: zone.account ?? null, relayed, mx, mxState, routing, catchAll, conflicts };
 }
 
-// accountId: the zone's account, when it is not OpenInbox's own (see stepsFor).
+// accountId: the zone's account, when it is not Mailio's own (see stepsFor).
 export async function createDomain(db: D1Database, zone: { id: string; name: string }, replaceMx: boolean, accountId: string | null = null): Promise<DomainRow> {
   const existing = await first<DomainRow>(db, 'SELECT * FROM domains WHERE name = ?', zone.name);
   if (existing) {
@@ -202,7 +202,7 @@ async function stepRouting(cf: Cloudflare, d: DomainRow, state: SetupState): Pro
 
 async function stepRelay(cf: Cloudflare, env: Env, settings: AppSettings, d: DomainRow, appBase: string | null): Promise<string> {
   if (!d.account_id) return 'Not needed: the domain is in this Worker\'s account.';
-  if (!appBase) throw new Error("OpenInbox doesn't know its own web address yet. Set the App address in Admin → Settings, then retry.");
+  if (!appBase) throw new Error("Mailio doesn't know its own web address yet. Set the App address in Admin → Settings, then retry.");
   await installRelay(cf, env, settings, d.account_id, appBase);
   return `Installed the ${relayWorkerName(settings)} Worker there; it passes mail to ${appBase.replace(/\/+$/, '')}.`;
 }
@@ -218,9 +218,9 @@ export async function ownerMailbox(db: D1Database): Promise<{ id: number; addres
 
 async function stepCatchAll(cf: Cloudflare, db: D1Database, d: DomainRow, workerName: string): Promise<string> {
   const rule = await getCatchAll(cf, d.zone_id);
-  if (catchAllTargetsWorker(rule, workerName)) return 'Already routed to OpenInbox.';
+  if (catchAllTargetsWorker(rule, workerName)) return 'Already routed to Mailio.';
   await setCatchAllToWorker(cf, d.zone_id, workerName);
-  let message = d.account_id ? `All mail for ${d.name} now goes to OpenInbox through the ${workerName} Worker.` : `All mail for ${d.name} now goes to the ${workerName} Worker.`;
+  let message = d.account_id ? `All mail for ${d.name} now goes to Mailio through the ${workerName} Worker.` : `All mail for ${d.name} now goes to the ${workerName} Worker.`;
   // Mail to any address used to arrive somewhere (forwarded, or another Worker): keep it arriving,
   // in the owner's mailbox, instead of bouncing until mailboxes exist.
   const before = rule?.enabled ? rule.actions.find((a) => a.type !== 'drop') : undefined;
@@ -257,10 +257,10 @@ async function stepVerify(cf: Cloudflare, d: DomainRow, workerName: string): Pro
     throw new Error(`Email Routing status is "${routing.status}". ${problems.join('. ')}`.trim());
   }
   const rule = await getCatchAll(cf, d.zone_id);
-  if (!catchAllTargetsWorker(rule, workerName)) throw new Error('The catch-all rule does not point at OpenInbox.');
+  if (!catchAllTargetsWorker(rule, workerName)) throw new Error('The catch-all rule does not point at Mailio.');
   const conflicts = conflictingRules(await listRules(cf, d.zone_id), workerName);
   return conflicts.length
-    ? `Ready. Note: ${conflicts.map((c) => c.address).join(', ')} have their own routing rules and bypass OpenInbox.`
+    ? `Ready. Note: ${conflicts.map((c) => c.address).join(', ')} have their own routing rules and bypass Mailio.`
     : 'Ready to receive mail.';
 }
 
@@ -364,7 +364,7 @@ export async function checkDomainHealth(env: Env, settings: AppSettings, domainI
       key: 'catchall',
       label: 'Catch-all rule',
       status: toUs ? 'ok' : 'error',
-      detail: toUs ? `Routes to the ${workerName} Worker.` : 'Does not route to OpenInbox.',
+      detail: toUs ? `Routes to the ${workerName} Worker.` : 'Does not route to Mailio.',
     });
   } catch (e) {
     items.push({ key: 'routing', label: 'Email Routing', status: 'error', detail: e instanceof Error ? e.message : String(e) });

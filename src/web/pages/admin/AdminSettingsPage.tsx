@@ -23,6 +23,8 @@ interface InstanceSettings {
   appUrl: string | null;
   logoUrl: string | null;
   faviconUrl: string | null;
+  signatureLogoUrl: string | null;
+  companyWebsite: string | null;
   version: string;
   keyRotation: boolean;
 }
@@ -72,7 +74,7 @@ function GeneralSettings() {
         <Field label="App address" hint="Used in webhook URLs and links. Set automatically at setup.">
           <Input value={s.appUrl ?? ''} onChange={(e) => set('appUrl', e.target.value)} placeholder="https://mail.example.com" />
         </Field>
-        <Field label="Logo URL" hint="A logo (SVG, PNG, JPEG, GIF or WebP) to use instead of the OpenInbox icon. An https:// address or a path on this site.">
+        <Field label="Logo URL" hint="A logo (SVG, PNG, JPEG, GIF or WebP) to use instead of the Mailio icon. An https:// address or a path on this site.">
           <div className="flex items-center gap-2.5">
             <Input value={s.logoUrl ?? ''} onChange={(e) => set('logoUrl', e.target.value)} placeholder="https://example.com/logo.svg" className="flex-1" />
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface-2 p-1" title="Logo preview">
@@ -93,6 +95,27 @@ function GeneralSettings() {
               />
             </div>
           </div>
+        </Field>
+        <Field label="Signature logo URL" hint="PNG, JPEG, GIF or WebP logo used in email signatures (Gmail blocks SVG). Falls back to Logo URL if empty.">
+          <div className="flex items-center gap-2.5">
+            <Input value={s.signatureLogoUrl ?? ''} onChange={(e) => set('signatureLogoUrl', e.target.value)} placeholder="https://example.com/logo.png" className="flex-1" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface-2 p-1" title="Signature logo preview">
+              {s.signatureLogoUrl?.trim() || s.logoUrl?.trim() ? (
+                <img
+                  key={s.signatureLogoUrl?.trim() || s.logoUrl?.trim()}
+                  src={s.signatureLogoUrl?.trim() || s.logoUrl?.trim() || ''}
+                  alt=""
+                  className="h-6 w-6 rounded object-contain"
+                  onError={(e) => (e.currentTarget.style.display = 'none')}
+                />
+              ) : (
+                <LogoMark size={20} src={null} />
+              )}
+            </div>
+          </div>
+        </Field>
+        <Field label="Company website" hint="Shown and linked in email signatures (must start with https://).">
+          <Input value={s.companyWebsite ?? ''} onChange={(e) => set('companyWebsite', e.target.value)} placeholder="https://example.com" />
         </Field>
         <Field label="Largest message accepted" hint="Email Routing allows up to 25 MB. Bigger mail is rejected and the sender is told.">
           <Select value={s.maxInboundMb} onChange={(e) => set('maxInboundMb', Number(e.target.value))}>
@@ -160,9 +183,16 @@ function GeneralSettings() {
             run(
               'save',
               async () => {
-                const { version: _v, keyRotation: _k, appUrl, logoUrl, faviconUrl, ...rest } = s;
-                await patch('/admin/settings', { ...rest, ...(appUrl ? { appUrl } : {}), logoUrl: logoUrl?.trim() || null, faviconUrl: faviconUrl?.trim() || null });
-                await invalidate(['admin', 'settings'], ['session']);
+                const { version: _v, keyRotation: _k, appUrl, logoUrl, faviconUrl, signatureLogoUrl, companyWebsite, ...rest } = s;
+                await patch('/admin/settings', {
+                  ...rest,
+                  ...(appUrl ? { appUrl } : {}),
+                  logoUrl: logoUrl?.trim() || null,
+                  faviconUrl: faviconUrl?.trim() || null,
+                  signatureLogoUrl: signatureLogoUrl?.trim() || null,
+                  companyWebsite: companyWebsite?.trim() || null,
+                });
+                await invalidate(['admin', 'settings'], ['session'], ['mailboxes']);
               },
               'Settings saved',
             )
@@ -231,11 +261,11 @@ interface ForwardRule {
   address: string;
   to: string[];
   enabled: boolean;
-  inOpenInbox: boolean;
+  inMailio: boolean;
 }
 
 // Cloudflare's own forwarding rules for single addresses. While one is on, mail to that address
-// goes straight to its destination and never reaches OpenInbox.
+// goes straight to its destination and never reaches Mailio.
 function ForwardRules() {
   const q = useQuery({ queryKey: ['admin', 'forwarding-rules'], queryFn: () => get<ForwardRule[]>('/admin/forwarding/rules') });
   const invalidate = useInvalidate();
@@ -248,7 +278,7 @@ function ForwardRules() {
       <div className="px-5 pt-3.5 pb-1">
         <div className="text-[13px] font-semibold">Forwarding set up in Cloudflare</div>
         <p className="mt-0.5 text-xs text-muted text-pretty">
-          While one of these is on, mail to that address goes straight to its destination and never reaches OpenInbox. Move it in: OpenInbox keeps a copy in a mailbox for the address and forwards it as before. Add members to that mailbox to read it here.
+          While one of these is on, mail to that address goes straight to its destination and never reaches Mailio. Move it in: Mailio keeps a copy in a mailbox for the address and forwards it as before. Add members to that mailbox to read it here.
         </p>
       </div>
       {q.data.map((r) => (
@@ -259,11 +289,11 @@ function ForwardRules() {
               <ArrowRight className="h-3 w-3 shrink-0 text-faint" />
               <span className="truncate text-muted">{r.to.join(', ')}</span>
             </div>
-            <div className="text-xs text-faint">{r.enabled ? 'On in Cloudflare: bypasses OpenInbox' : r.inOpenInbox ? 'Off: mail arrives in OpenInbox' : 'Off'}</div>
+            <div className="text-xs text-faint">{r.enabled ? 'On in Cloudflare: bypasses Mailio' : r.inMailio ? 'Off: mail arrives in Mailio' : 'Off'}</div>
           </div>
           {r.enabled && (
-            <Button size="xs" variant="primary" loading={busy === `move:${key(r)}`} onClick={() => run(`move:${key(r)}`, () => post('/admin/forwarding/rules/move', { domainId: r.domainId, ruleId: r.ruleId }).then(done), `${r.address} now arrives in OpenInbox`)}>
-              Move into OpenInbox
+            <Button size="xs" variant="primary" loading={busy === `move:${key(r)}`} onClick={() => run(`move:${key(r)}`, () => post('/admin/forwarding/rules/move', { domainId: r.domainId, ruleId: r.ruleId }).then(done), `${r.address} now arrives in Mailio`)}>
+              Move into Mailio
             </Button>
           )}
           <button
@@ -370,7 +400,7 @@ function Maintenance() {
           <Button size="sm" onClick={() => setConfirm(true)} icon={<Key className="h-3.5 w-3.5" />}>
             Re-encrypt now
           </Button>
-          <span className="text-xs text-faint">OpenInbox {settings.data?.version}</span>
+          <span className="text-xs text-faint">Mailio {settings.data?.version}</span>
         </div>
       </div>
       <ConfirmDialog

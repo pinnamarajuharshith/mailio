@@ -82,8 +82,8 @@ const startsQuote = (el: Element) =>
   ((/^On .{4,200} wrote:$/.test(el.textContent ?? '') && el.nextElementSibling?.tagName === 'BLOCKQUOTE') || (el.textContent ?? '').startsWith('---------- Forwarded message'));
 
 // Puts the mailbox's signature in a message, replacing the one already there. Only a top-level
-// signature above the quoted history is ours: a quoted message sent from OpenInbox has its own.
-export function withSignature(html: string, signature: string): string {
+// signature above the quoted history is ours: a quoted message sent from Mailio has its own.
+export function withSignature(html: string, signature: string, displayName?: string): string {
   const t = document.createElement('template');
   t.innerHTML = html;
   const top = [...t.content.children];
@@ -96,7 +96,7 @@ export function withSignature(html: string, signature: string): string {
   if (signature.trim()) {
     const block = document.createElement('div');
     block.setAttribute(SIGNATURE_MARK, '1');
-    block.innerHTML = `<p>-- </p>${cleanSignature(signature)}`;
+    block.innerHTML = `<p>-- </p>${cleanSignature(signature, displayName)}`;
     // Above quoted history, like most clients.
     t.content.insertBefore(block, [...t.content.children].find(startsQuote) ?? null);
     // Always leave a paragraph above it to write in. Without one, a new message is only the
@@ -224,7 +224,15 @@ export function Composer({
   const toast = useToast();
   const sendable = useMemo(() => mailboxes.filter((m) => m.canSend), [mailboxes]);
   const fromOptions = useMemo(
-    () => sendable.flatMap((m) => m.addresses.map((a) => ({ mailboxId: m.id, address: a.address, label: `${a.displayName || m.displayName || ''} <${a.address}>`.trim() }))),
+    () =>
+      sendable.flatMap((m) =>
+        m.addresses.map((a) => ({
+          mailboxId: m.id,
+          address: a.address,
+          displayName: a.displayName || m.displayName || '',
+          label: `${a.displayName || m.displayName || ''} <${a.address}>`.trim(),
+        })),
+      ),
     [sendable],
   );
   const [state, setState] = useState<ComposeState>(initial);
@@ -378,7 +386,7 @@ export function Composer({
     const opt = fromOptions.find((o) => o.address === address);
     if (!opt) return;
     const box = mailboxes.find((m) => m.id === opt.mailboxId);
-    const html = withSignature(editor?.getHTML() ?? state.html, box?.signature ?? '');
+    const html = withSignature(editor?.getHTML() ?? state.html, box?.signature ?? '', opt.displayName);
     editor?.commands.setContent(html);
     update({ from: address, mailboxId: opt.mailboxId, html });
   };
@@ -552,7 +560,7 @@ export function Composer({
         open={scheduleOpen}
         onClose={() => setScheduleOpen(false)}
         title="Send later"
-        description="Sent within a minute of the chosen time, even with OpenInbox closed."
+        description="Sent within a minute of the chosen time, even with Mailio closed."
         confirmLabel="Schedule send"
         onPick={(at) => send(at)}
       />

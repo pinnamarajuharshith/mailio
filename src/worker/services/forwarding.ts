@@ -1,10 +1,10 @@
 // Forwarding destinations are Email Routing destination addresses. Cloudflare emails each one a
 // verification link and message.forward() works only once it has been clicked, which happens in
 // someone else's inbox: the verified state lives on Cloudflare, and this keeps the local copy in step.
-// Addresses verified in Cloudflare before OpenInbox, or added in its dashboard, show up here too.
+// Addresses verified in Cloudflare before Mailio, or added in its dashboard, show up here too.
 //
 // Cloudflare's own forwarding rules for single addresses (alice@ → alice@gmail.com) take precedence
-// over the catch-all, so that mail never reaches OpenInbox. They are listed for the admin, who can
+// over the catch-all, so that mail never reaches Mailio. They are listed for the admin, who can
 // turn one off or move it in: a mailbox for the address that keeps a copy and forwards as before.
 import type { Env } from '../env';
 import type { AppSettings } from '../db/settings';
@@ -78,8 +78,8 @@ export interface ForwardRule {
   address: string;
   to: string[];
   enabled: boolean;
-  // A mailbox in OpenInbox has this address already.
-  inOpenInbox: boolean;
+  // A mailbox in Mailio has this address already.
+  inMailio: boolean;
 }
 
 function forwardOf(rule: RoutingRule): { address: string; to: string[] } | null {
@@ -105,7 +105,7 @@ export async function forwardRules(env: Env, settings: AppSettings): Promise<For
       }
       for (const r of rules) {
         const f = forwardOf(r);
-        if (f) out.push({ domainId: d.id, domain: d.name, ruleId: (r.id ?? r.tag)!, ...f, enabled: r.enabled, inOpenInbox: mine.has(f.address) });
+        if (f) out.push({ domainId: d.id, domain: d.name, ruleId: (r.id ?? r.tag)!, ...f, enabled: r.enabled, inMailio: mine.has(f.address) });
       }
     }),
   );
@@ -125,9 +125,9 @@ export async function setForwardRuleEnabled(env: Env, settings: AppSettings, dom
   await setRuleEnabled(cf, d.zone_id, rule, enabled);
 }
 
-// Moves a Cloudflare forwarding rule into OpenInbox: a mailbox for the address (a new one with no
+// Moves a Cloudflare forwarding rule into Mailio: a mailbox for the address (a new one with no
 // members, or the one that has it) forwards to the same addresses, and the rule is turned off so
-// the mail reaches OpenInbox. Nobody sees that mailbox until an admin adds members.
+// the mail reaches Mailio. Nobody sees that mailbox until an admin adds members.
 export async function moveForwardRule(env: Env, settings: AppSettings, domainId: number, ruleId: string): Promise<{ address: string; mailboxId: number; to: string[] }> {
   const { cf, d, rule } = await findRule(env, settings, domainId, ruleId);
   const f = forwardOf(rule);

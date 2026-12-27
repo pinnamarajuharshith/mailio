@@ -32,7 +32,8 @@ import {
   type ListParams,
   type ThreadAction,
 } from '../services/threads';
-import { getMailbox, mailboxSettings, updateMailbox, bumpState } from '../services/mailboxes';
+import { brandingFromSettings, getMailbox, mailboxSettings, updateMailbox, bumpState } from '../services/mailboxes';
+import { buildSignatureHtml, type SignatureProfile } from '../../shared/signature';
 import { forwardDestinations } from '../services/forwarding';
 import { attachmentBytes } from '../services/send';
 import { contentDisposition, isInlineSafe } from '../mail/decode';
@@ -51,10 +52,10 @@ mail.get('/mailboxes', async (c) => {
   const access = await accessibleMailboxes(c.env.DB, user);
   if (!access.length) return c.json([]);
   const ids = access.map((a) => a.mailboxId);
-  const [boxes, addresses, labels, unread] = await Promise.all([
-    all<{ id: number; address: string; display_name: string; kind: string; signature: string; state: number }>(
+  const [boxes, addresses, labels, unread, settings] = await Promise.all([
+    all<{ id: number; address: string; display_name: string; kind: string; signature: string; signature_profile: string | null; state: number }>(
       c.env.DB,
-      `SELECT id, address, display_name, kind, signature, state FROM mailboxes WHERE id IN (${placeholders(ids.length)}) ORDER BY address`,
+      `SELECT id, address, display_name, kind, signature, signature_profile, state FROM mailboxes WHERE id IN (${placeholders(ids.length)}) ORDER BY address`,
       ...ids,
     ),
     all<{ id: number; address: string; mailbox_id: number; is_primary: number; display_name: string | null }>(
@@ -68,20 +69,29 @@ mail.get('/mailboxes', async (c) => {
       ...ids,
     ),
     unreadCounts(c.env.DB, ids),
+    loadSettings(c.env.DB),
   ]);
+  const branding = brandingFromSettings(settings);
   return c.json(
-    boxes.map((b) => ({
-      id: b.id,
-      address: b.address,
-      displayName: b.display_name,
-      kind: b.kind,
-      canSend: access.find((a) => a.mailboxId === b.id)?.canSend ?? false,
-      signature: b.signature,
-      state: b.state,
-      addresses: addresses.filter((a) => a.mailbox_id === b.id).map((a) => ({ id: a.id, address: a.address, isPrimary: !!a.is_primary, displayName: a.display_name })),
-      labels: labels.filter((l) => l.mailbox_id === b.id).map((l) => ({ id: l.id, name: l.name, color: l.color })),
-      unread: unread[b.id] ?? {},
-    })),
+    boxes.map((b) => {
+      const profile = parseJson<SignatureProfile | null>(b.signature_profile, null);
+      const signature =
+        profile?.mode === 'template'
+          ? buildSignatureHtml({ displayName: b.display_name, fallbackEmail: b.address, profile, branding })
+          : b.signature;
+      return {
+        id: b.id,
+        address: b.address,
+        displayName: b.display_name,
+        kind: b.kind,
+        canSend: access.find((a) => a.mailboxId === b.id)?.canSend ?? false,
+        signature,
+        state: b.state,
+        addresses: addresses.filter((a) => a.mailbox_id === b.id).map((a) => ({ id: a.id, address: a.address, isPrimary: !!a.is_primary, displayName: a.display_name })),
+        labels: labels.filter((l) => l.mailbox_id === b.id).map((l) => ({ id: l.id, name: l.name, color: l.color })),
+        unread: unread[b.id] ?? {},
+      };
+    }),
   );
 });
 
@@ -260,11 +270,11 @@ mail.get('/messages/:id/raw', async (c) => {
     subject: row.subject,
     text: b.text,
     html: b.html,
-    messageId: row.message_id ?? `${m.messageId}@openinbox.invalid`,
+    messageId: row.message_id ?? `${m.messageId}@mailio.invalid`,
     inReplyTo: row.in_reply_to,
     references: (row.refs ?? '').split(' ').filter(Boolean),
     date: new Date(row.sent_at),
-    headers: { 'X-OpenInbox-Reconstructed': 'yes (the original was too large to keep in text-only mode)' },
+    headers: { 'X-Mailio-Reconstructed': 'yes (the original was too large to keep in text-only mode)' },
   });
   return new Response(raw, { headers: { 'Content-Type': 'message/rfc822', 'Content-Disposition': contentDisposition('attachment', name), 'Cache-Control': 'private, no-store' } });
 });
@@ -490,7 +500,8 @@ mail.patch('/mailboxes/:id/settings', async (c) => {
     );
     if (known.length !== input.forwardTo.length) throw badRequest('Forwarding addresses must be added and verified by an admin first (Admin > Settings > Forwarding).');
   }
-  await updateMailbox(c.env.DB, mailboxId, { ...input, forwardTo: input.forwardTo?.map((a) => a.toLowerCase()) });
+  const branding = brandingFromSettings(await loadSettings(c.env.DB));
+  await updateMailbox(c.env.DB, mailboxId, { ...input, forwardTo: input.forwardTo?.map((a) => a.toLowerCase()) }, branding);
   await run(c.env.DB, 'UPDATE mailboxes SET state = state + 1 WHERE id = ?', mailboxId);
   return c.json({ ok: true });
 });

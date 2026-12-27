@@ -21,7 +21,7 @@ async function sign(payload: string) {
   return { 'svix-id': id, 'svix-timestamp': ts, 'svix-signature': `v1,${sig}` };
 }
 
-describe('mail sent through Resend outside OpenInbox', () => {
+describe('mail sent through Resend outside Mailio', () => {
   let fake: ReturnType<typeof useFakeApis>;
   let admin: Client;
   let providerId: number;
@@ -46,7 +46,7 @@ describe('mail sent through Resend outside OpenInbox', () => {
     fake = useFakeApis();
     admin = new Client();
     await setupInstance(admin);
-    await env.DB.prepare("INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES ('app.url', 'https://openinbox.tester.workers.dev', 0)").run();
+    await env.DB.prepare("INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES ('app.url', 'https://mailio.tester.workers.dev', 0)").run();
     ({ id: providerId } = await admin.post('/api/admin/providers', { type: 'resend', config: { apiKey: 're_test_key_123' } }));
     eventsBefore = fake.state.resend.webhookEvents[fake.state.resend.webhooks[0]];
     await admin.patch(`/api/admin/providers/${providerId}`, { sentByOthers: true });
@@ -91,10 +91,10 @@ describe('mail sent through Resend outside OpenInbox', () => {
     expect((await admin.get('/api/admin/providers'))[0].othersCapped).toBe(false);
   });
 
-  it('counts it, shows it in Sent with its content, and leaves OpenInbox’s own mail alone', async () => {
-    // OpenInbox's own message, reported after its ID was stored: not noted at all.
-    const own = await send('From OpenInbox');
-    await sent({ email_id: own, from: 'admin@example.com', to: ['friend@dest.test'], subject: 'From OpenInbox' });
+  it('counts it, shows it in Sent with its content, and leaves Mailio’s own mail alone', async () => {
+    // Mailio's own message, reported after its ID was stored: not noted at all.
+    const own = await send('From Mailio');
+    await sent({ email_id: own, from: 'admin@example.com', to: ['friend@dest.test'], subject: 'From Mailio' });
     // Another own message, reported before its ID was stored.
     await sent({ email_id: 'race-1', from: 'admin@example.com', to: ['friend@dest.test'], subject: 'Raced' });
     const second = await send('Raced');
@@ -115,7 +115,7 @@ describe('mail sent through Resend outside OpenInbox', () => {
     await sent({ email_id: 'ext-3', broadcast_id: 'b1', from: 'admin@example.com', to: ['list@dest.test'], subject: 'Newsletter' });
     expect(await pending()).toBe(3);
 
-    // Not before OpenInbox's own sends had a minute to store their IDs.
+    // Not before Mailio's own sends had a minute to store their IDs.
     expect(await importProviderSent(env)).toBe(0);
     expect(await importProviderSent(env, LATER())).toBe(2);
     expect(await pending()).toBe(0);
@@ -123,7 +123,7 @@ describe('mail sent through Resend outside OpenInbox', () => {
     // Two own messages, then 1 To + 1 Cc and 2 To from the apps.
     expect(await usedToday()).toBe(6);
     const threads = await sentThreads();
-    expect(threads.map((t) => t.subject).sort()).toEqual(['Confirm your signup', 'From OpenInbox', 'Raced']);
+    expect(threads.map((t) => t.subject).sort()).toEqual(['Confirm your signup', 'From Mailio', 'Raced']);
     const detail = await admin.get(`/api/threads/${threads.find((t) => t.subject === 'Confirm your signup')!.id}`);
     expect(detail.messages[0]).toMatchObject({
       direction: 'out',

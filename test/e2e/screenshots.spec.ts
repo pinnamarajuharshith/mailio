@@ -45,7 +45,7 @@ async function login(page: Page) {
 
 test('README screenshots', async ({ page }) => {
   await deliver('nora@northwind.test', 'Nora Patel', 'Contract renewal for 2027', 'Hi Sam,\n\nAttached is the renewal draft. The main change is the support tier.\n\nCould you review by Friday?\n\nThanks,\nNora', { attach: 'Renewal-2027.pdf' });
-  await deliver('github@notifications.test', 'GitHub', '[openinbox] Release v1.0.0 published', 'A new release is available: v1.0.0.');
+  await deliver('github@notifications.test', 'GitHub', '[mailio] Release v1.0.0 published', 'A new release is available: v1.0.0.');
   await deliver('alex@studio.test', 'Alex Rivera', 'Design review notes', 'Loved the new inbox layout. Two small things on the composer spacing; details inside.');
   await deliver('billing@cloud.test', 'Cloud Billing', 'Your October invoice', 'Your invoice for October is ready. Total: 0.00 USD (free plan).');
   await deliver(

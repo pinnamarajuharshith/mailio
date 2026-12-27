@@ -1,10 +1,10 @@
 # Inbox API
 
 The Inbox API lets scripts, apps and automations read, search, organize and send mail from your
-OpenInbox mailboxes over HTTPS. It runs in the same Worker as the web app, so there is nothing
+Mailio mailboxes over HTTPS. It runs in the same Worker as the web app, so there is nothing
 extra to deploy.
 
-- **Base URL:** `https://<your OpenInbox address>/api/v1`
+- **Base URL:** `https://<your Mailio address>/api/v1`
 - **Format:** JSON in and out, UTF-8.
 - **Auth:** an API key in the `Authorization` header.
 
@@ -23,7 +23,7 @@ can't have it: only a phone connected by QR code can, when an admin gives it.
 
 You can also limit a key to some of your inboxes and give it an expiry date. Creating a key asks
 for your password, since a key keeps working after you sign out. The key is shown once;
-OpenInbox stores only a hash of it. Deleting the key, disabling its user or removing the user from
+Mailio stores only a hash of it. Deleting the key, disabling its user or removing the user from
 a mailbox takes effect on the next request. When an admin resets your password, or the owner
 account is recovered with the recovery key, your keys are deleted, in case the account had been
 taken over. Changing your own password keeps them.
@@ -251,7 +251,7 @@ For a phone's own key (`kind` `device`): registers the phone for new-mail alerts
 ```
 
 `token` is an Expo push token, or `null` to stop. When mail arrives in an inbox the key's user is
-a member of, OpenInbox sends the phone an alert through Expo's push service. The alert says "New
+a member of, Mailio sends the phone an alert through Expo's push service. The alert says "New
 mail" and the address it came to, and carries `data` for opening it (`threadId`, `mailboxId`,
 `userId`, `server`): never the sender, subject or text. Spam, imported mail and mail a filter moved
 out of the inbox send none. Any other key gets `409`.
@@ -264,11 +264,11 @@ those in Settings > API keys. Returns `{ "ok": true }`.
 
 ## Admin API
 
-`/api/v1/admin/*` is the admin API of the web app (Admin in the menu), for the OpenInbox mobile
+`/api/v1/admin/*` is the admin API of the web app (Admin in the menu), for the Mailio mobile
 app: the same endpoints, requests and responses as `/api/admin/*`, called with a key instead of
 the web app's cookie. For example `GET /admin/overview`, `GET /admin/users`,
 `PATCH /admin/users/{id}`, `POST /admin/mailboxes` or `PATCH /admin/settings`. They are made for
-OpenInbox's own apps and may change between versions.
+Mailio's own apps and may change between versions.
 
 A request needs both:
 
@@ -309,7 +309,7 @@ For example, in an MCP client that takes a URL and headers:
 ```json
 {
   "mcpServers": {
-    "openinbox": {
+    "mailio": {
       "type": "http",
       "url": "https://mail.example.com/api/v1/mcp",
       "headers": { "Authorization": "Bearer oik_..." }
@@ -329,7 +329,7 @@ An admin can turn on tracking for the whole instance in **Admin → Settings →
 tracking**. It is off by default. While it is on, every message people send, from the web app or
 the API, is tracked: you see when it is opened and its links clicked, in the web app under the
 message and here. There is no per-message choice. The sent copy gets a 1×1 image
-and its `http(s)` links point to `https://<your OpenInbox address>/api/t/...`, which records the
+and its `http(s)` links point to `https://<your Mailio address>/api/t/...`, which records the
 click and redirects. The copy shown in your Sent mail is the original; the downloadable .eml is the
 copy that was sent, so opening it in a mail app may count as an open. Links keep redirecting for a
 year after sending, also if you delete the message. A plain-text message gets
@@ -373,7 +373,7 @@ Keep in mind:
 
 ```js
 const BASE = 'https://mail.example.com/api/v1';
-const headers = { Authorization: `Bearer ${process.env.OPENINBOX_KEY}`, 'Content-Type': 'application/json' };
+const headers = { Authorization: `Bearer ${process.env.MAILIO_KEY}`, 'Content-Type': 'application/json' };
 const api = async (path, init) => (await fetch(BASE + path, { headers, ...init })).json();
 
 // Run every minute or so. The cursor is kept between runs, e.g. in a file.

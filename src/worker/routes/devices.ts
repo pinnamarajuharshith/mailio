@@ -19,7 +19,7 @@ devices.post('/pair', async (c) => {
   const claimed = await claimPairing(c.env, input);
   if (!claimed) {
     await recordFailure(c.env.DB, limitKey, PAIR_PER_IP);
-    throw new HttpError(404, 'pairing_not_found', 'This code is not valid or has expired. Show a new QR code in OpenInbox: Settings > Devices > Connect a phone.');
+    throw new HttpError(404, 'pairing_not_found', 'This code is not valid or has expired. Show a new QR code in Mailio: Settings > Devices > Connect a phone.');
   }
   return c.json(claimed);
 });

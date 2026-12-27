@@ -61,9 +61,9 @@ describe('automatic domains', () => {
     for (let m = 1; m < 12 && (await domains()).some((d) => !d.setup.done); m++) await cron(m);
     const all = await domains();
     expect(all.every((d) => d.status === 'active' && d.setup.done)).toBe(true);
-    expect(fake.state.catchAll.zone_shopping.actions).toEqual([{ type: 'worker', value: ['openinbox-relay'] }]);
-    expect(fake.state.uploads['acc_shop/openinbox-relay']).toBeDefined();
-    expect(fake.state.catchAll.zone_forwarded.actions).toEqual([{ type: 'worker', value: ['openinbox'] }]);
+    expect(fake.state.catchAll.zone_shopping.actions).toEqual([{ type: 'worker', value: ['mailio-relay'] }]);
+    expect(fake.state.uploads['acc_shop/mailio-relay']).toBeDefined();
+    expect(fake.state.catchAll.zone_forwarded.actions).toEqual([{ type: 'worker', value: ['mailio'] }]);
 
     // forwarded.test's mail to any address keeps arriving, now in the owner's mailbox; shop.test
     // and example.com had no catch-all, so they still have none.

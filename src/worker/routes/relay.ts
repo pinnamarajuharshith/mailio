@@ -1,4 +1,4 @@
-// Mail from the relay Workers OpenInbox installs in other Cloudflare accounts (services/relay.ts).
+// Mail from the relay Workers Mailio installs in other Cloudflare accounts (services/relay.ts).
 // Authenticated by the relay's secret; exempt from CSRF and sessions.
 import { Hono } from 'hono';
 import type { AppBindings } from '../types';

@@ -1,4 +1,4 @@
-// Forwarding: the message stays in OpenInbox and Cloudflare forwards a copy to each verified
+// Forwarding: the message stays in Mailio and Cloudflare forwards a copy to each verified
 // address the mailbox (or a filter) picked.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { env } from 'cloudflare:test';
@@ -80,14 +80,14 @@ describe('forwarding', () => {
     expect((await send('Hello')).forwarded).toEqual(['old@gmail.test']);
   });
 
-  it('moves a Cloudflare forwarding rule into OpenInbox, keeping the forward', async () => {
+  it('moves a Cloudflare forwarding rule into Mailio, keeping the forward', async () => {
     fake.state.destinations.push({ id: 'dest_alice', email: 'alice@gmail.test', verified: '2026-01-02T03:04:05Z' });
     fake.state.rules.zone_example = [
       { id: 'rule_alice', name: '', enabled: true, matchers: [{ type: 'literal', field: 'to', value: 'Alice@example.com' }], actions: [{ type: 'forward', value: ['alice@gmail.test'] }] },
       { id: 'rule_drop', name: '', enabled: true, matchers: [{ type: 'literal', field: 'to', value: 'noise@example.com' }], actions: [{ type: 'drop' }] },
     ];
     expect(await admin.get('/api/admin/forwarding/rules')).toEqual([
-      { domainId: expect.any(Number), domain: 'example.com', ruleId: 'rule_alice', address: 'alice@example.com', to: ['alice@gmail.test'], enabled: true, inOpenInbox: false },
+      { domainId: expect.any(Number), domain: 'example.com', ruleId: 'rule_alice', address: 'alice@example.com', to: ['alice@gmail.test'], enabled: true, inMailio: false },
     ]);
     const { domainId } = (await admin.get('/api/admin/forwarding/rules'))[0];
 
@@ -100,7 +100,7 @@ describe('forwarding', () => {
     const moved = await admin.post('/api/admin/forwarding/rules/move', { domainId, ruleId: 'rule_alice' });
     expect(moved).toMatchObject({ address: 'alice@example.com', to: ['alice@gmail.test'] });
     expect(fake.state.rules.zone_example[0].enabled).toBe(false);
-    expect((await admin.get('/api/admin/forwarding/rules'))[0]).toMatchObject({ enabled: false, inOpenInbox: true });
+    expect((await admin.get('/api/admin/forwarding/rules'))[0]).toMatchObject({ enabled: false, inMailio: true });
 
     // Mail to alice@ now arrives in a mailbox for her, which forwards as Cloudflare did.
     const r = await deliver(email({ subject: 'For Alice', to: 'alice@example.com' }), { from: 'ann@sender.test', to: 'alice@example.com' });

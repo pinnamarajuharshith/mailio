@@ -19,7 +19,7 @@ interface LogoRow {
 
 export interface SenderLogo {
   logo: { url: string; certificateUrl: string | null; updatedAt: number } | null;
-  // The default._bimi record OpenInbox wants, and what the zone has now.
+  // The default._bimi record Mailio wants, and what the zone has now.
   record: { name: string; expected: string | null; current: string | null };
   // fix: the record enforceDmarc would write, when the policy isn't enforced yet.
   dmarc: { record: string | null; enforced: boolean; fix: string | null };

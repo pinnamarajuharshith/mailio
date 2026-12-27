@@ -100,7 +100,7 @@ export function requireScope(scope: ApiScope): MiddlewareHandler<AppBindings> {
 // demoted admin's phone loses it at once.
 export const requireKeyAdmin: MiddlewareHandler<AppBindings> = async (c, next) => {
   if (!currentKey(c).scopes.includes('admin')) {
-    throw forbidden('This key has no admin access. An admin can give it to a phone while allowing it to connect, in OpenInbox: Settings > Devices.');
+    throw forbidden('This key has no admin access. An admin can give it to a phone while allowing it to connect, in Mailio: Settings > Devices.');
   }
   const { role } = currentUser(c);
   if (role !== 'admin' && role !== 'owner') throw forbidden('Only admins can do this, and this key belongs to an account that is no longer an admin.');
@@ -110,7 +110,7 @@ export const requireKeyAdmin: MiddlewareHandler<AppBindings> = async (c, next) =
 // Admin routes that set, replace or reveal the server's credentials answer only the signed-in web
 // app, never a key: a lost phone with admin access must not give them away.
 export function assertWebApp(c: Context<AppBindings>): void {
-  if (c.get('apiKey')) throw new HttpError(403, 'web_only', "Do this in OpenInbox on the web: it changes the server's credentials.");
+  if (c.get('apiKey')) throw new HttpError(403, 'web_only', "Do this in Mailio on the web: it changes the server's credentials.");
 }
 
 export const webOnly: MiddlewareHandler<AppBindings> = async (c, next) => {

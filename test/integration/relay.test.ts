@@ -1,5 +1,5 @@
-// Domains in another Cloudflare account than OpenInbox's Worker: Email Routing hands their mail only
-// to a Worker in that account, so OpenInbox installs a relay Worker there and mail reaches it
+// Domains in another Cloudflare account than Mailio's Worker: Email Routing hands their mail only
+// to a Worker in that account, so Mailio installs a relay Worker there and mail reaches it
 // through the relay.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createExecutionContext, env, waitOnExecutionContext } from 'cloudflare:test';
@@ -18,7 +18,7 @@ describe('domains in another Cloudflare account', () => {
 
   beforeEach(async () => {
     fake = useFakeApis();
-    // The relay reaches OpenInbox over HTTPS: send its requests to the Worker.
+    // The relay reaches Mailio over HTTPS: send its requests to the Worker.
     const fakes = vi.mocked(globalThis.fetch).getMockImplementation()!;
     vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
       const req = input instanceof Request ? input : new Request(String(input), init);
@@ -50,9 +50,9 @@ describe('domains in another Cloudflare account', () => {
     return (await admin.post('/api/admin/mailboxes', { localPart: 'sales', domainId, members: [{ userId: me.id }] })).id;
   };
 
-  // What OpenInbox gave the relay it installed, including the secret.
+  // What Mailio gave the relay it installed, including the secret.
   const relayBindings = (account = 'acc_shop'): RelayEnv =>
-    Object.fromEntries(fake.state.uploads[`${account}/openinbox-relay`].metadata.bindings.map((b) => [b.name, b.text])) as unknown as RelayEnv;
+    Object.fromEntries(fake.state.uploads[`${account}/mailio-relay`].metadata.bindings.map((b) => [b.name, b.text])) as unknown as RelayEnv;
 
   // What Email Routing does with mail for a domain in that account: hand it to the relay.
   async function viaRelay(raw: string, envelope: { from: string; to: string }, bindings = relayBindings()) {
@@ -86,14 +86,14 @@ describe('domains in another Cloudflare account', () => {
     const { id, setup } = await addShop();
     expect(setup.done).toBe(true);
     expect(setup.steps.map((s: { id: string }) => s.id)).toEqual(['routing', 'relay', 'catchall', 'dmarc', 'verify']);
-    // The relay is uploaded as it is, with OpenInbox's address and its own secret.
-    const upload = fake.state.uploads['acc_shop/openinbox-relay'];
+    // The relay is uploaded as it is, with Mailio's address and its own secret.
+    const upload = fake.state.uploads['acc_shop/mailio-relay'];
     expect(upload.source).toBe(relaySource);
     expect(relayBindings()).toMatchObject({ OPENINBOX_URL: ORIGIN, ACCOUNT_ID: 'acc_shop', RELAY_SECRET: expect.stringMatching(/^[\w-]{40,}$/) });
     expect(upload.metadata.bindings.find((b) => b.name === 'RELAY_SECRET')!.type).toBe('secret_text');
-    expect(fake.state.catchAll[SHOP_ZONE].actions).toEqual([{ type: 'worker', value: ['openinbox-relay'] }]);
-    expect(fake.state.catchAll.zone_example.actions).toEqual([{ type: 'worker', value: ['openinbox'] }]);
-    // Domains in OpenInbox's own account have no relay step.
+    expect(fake.state.catchAll[SHOP_ZONE].actions).toEqual([{ type: 'worker', value: ['mailio-relay'] }]);
+    expect(fake.state.catchAll.zone_example.actions).toEqual([{ type: 'worker', value: ['mailio'] }]);
+    // Domains in Mailio's own account have no relay step.
     const domains = await admin.get('/api/admin/domains');
     expect(domains.map((d: { name: string; relayed: boolean }) => [d.name, d.relayed])).toEqual([
       ['example.com', false],
@@ -108,7 +108,7 @@ describe('domains in another Cloudflare account', () => {
 
     const health = await admin.post(`/api/admin/domains/${id}/check`);
     const item = (key: string) => health.items.find((i: { key: string }) => i.key === key);
-    expect(item('catchall')).toMatchObject({ status: 'ok', detail: 'Routes to the openinbox-relay Worker.' });
+    expect(item('catchall')).toMatchObject({ status: 'ok', detail: 'Routes to the mailio-relay Worker.' });
     expect(item('relay')).toMatchObject({ status: 'ok', detail: `Passes mail to ${ORIGIN}.` });
   });
 
@@ -128,7 +128,7 @@ describe('domains in another Cloudflare account', () => {
     await addShop();
     // A wrong secret: the relay gets no answer and throws, so the sender retries later.
     await expect(viaRelay(email({ to: 'sales@shop.test' }), { from: 'ann@sender.test', to: 'sales@shop.test' }, { ...relayBindings(), RELAY_SECRET: 'not-the-secret' })).rejects.toThrow(/401/);
-    // The shop relay can't deliver to a domain in OpenInbox's own account.
+    // The shop relay can't deliver to a domain in Mailio's own account.
     const r = await viaRelay(email({ to: 'admin@example.com', subject: 'Sneaky' }), { from: 'ann@sender.test', to: 'admin@example.com' });
     expect(r.rejected).toBe('550 5.1.1 Unknown recipient.');
     expect(await inbox()).not.toContain('Sneaky');
@@ -145,9 +145,9 @@ describe('domains in another Cloudflare account', () => {
     expect(await check()).toMatchObject({ status: 'ok', detail: 'Passes mail to https://mail.example.com.' });
 
     // A relay changed or removed by hand shows in the checks, and Repair puts it back.
-    fake.state.uploads['acc_shop/openinbox-relay'].metadata.bindings.find((b) => b.name === 'OPENINBOX_URL')!.text = 'https://old.example.com';
+    fake.state.uploads['acc_shop/mailio-relay'].metadata.bindings.find((b) => b.name === 'OPENINBOX_URL')!.text = 'https://old.example.com';
     expect(await check()).toMatchObject({ status: 'warn' });
-    delete fake.state.uploads['acc_shop/openinbox-relay'];
+    delete fake.state.uploads['acc_shop/mailio-relay'];
     expect(await check()).toMatchObject({ status: 'error' });
     const repaired = await admin.post(`/api/admin/domains/${id}/repair`);
     expect(repaired.done).toBe(true);
@@ -158,7 +158,7 @@ describe('domains in another Cloudflare account', () => {
     expect(await admin.status('POST', `/api/admin/domains/${id}/app-domain`, { subdomain: 'mail' })).toBe(400);
 
     await admin.del(`/api/admin/domains/${id}`);
-    expect(fake.state.uploads['acc_shop/openinbox-relay']).toBeUndefined();
+    expect(fake.state.uploads['acc_shop/mailio-relay']).toBeUndefined();
     expect(fake.state.catchAll[SHOP_ZONE].enabled).toBe(false);
   });
 });

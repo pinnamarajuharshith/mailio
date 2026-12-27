@@ -162,7 +162,7 @@ function DomainCard({ domain: d, mailboxes, providers, onChanged }: { domain: Do
               {sendState === 'ok' ? 'Sending' : sendState === 'pending' ? 'Sending pending' : sendState === 'failed' ? "Can't send" : 'Not sending'}
             </Status>
             {d.relayed && (
-              <span title="This domain is in another Cloudflare account. Its mail reaches OpenInbox through the relay Worker there.">
+              <span title="This domain is in another Cloudflare account. Its mail reaches Mailio through the relay Worker there.">
                 <Status icon={<Route className="text-faint" />}>Through a relay</Status>
               </span>
             )}
@@ -299,7 +299,7 @@ function DomainCard({ domain: d, mailboxes, providers, onChanged }: { domain: Do
             </Button>
           </div>
         </Field>
-        <Field label="Addresses that bypass OpenInbox" hint="Mail to these keeps going to its existing Email Routing rule.">
+        <Field label="Addresses that bypass Mailio" hint="Mail to these keeps going to its existing Email Routing rule.">
           {health?.conflicts?.length ? (
             <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-border px-2 py-[5px]">
               {health.conflicts.map((c) => (
@@ -307,8 +307,8 @@ function DomainCard({ domain: d, mailboxes, providers, onChanged }: { domain: Do
                   {c.address}
                   <button
                     type="button"
-                    aria-label={`Send ${c.address} to OpenInbox`}
-                    title="Disable this rule so mail comes to OpenInbox"
+                    aria-label={`Send ${c.address} to Mailio`}
+                    title="Disable this rule so mail comes to Mailio"
                     className="grid h-4 w-4 place-items-center rounded text-faint hover:text-fg"
                     onClick={() => run('rule', () => post(`/admin/domains/${d.id}/disable-rule`, { address: c.address }).then(() => post(`/admin/domains/${d.id}/check`)).then(onChanged), 'Rule disabled')}
                   >
@@ -361,7 +361,7 @@ function DomainCard({ domain: d, mailboxes, providers, onChanged }: { domain: Do
           )
         }
       >
-        OpenInbox turns off its catch-all rule for this domain. Email Routing and DNS records stay as they are.
+        Mailio turns off its catch-all rule for this domain. Email Routing and DNS records stay as they are.
       </ConfirmDialog>
     </Card>
   );
@@ -541,7 +541,7 @@ function SenderLogoDialog({ domain, onClose }: { domain: DomainInfo; onClose: ()
                       _dmarc.{domain.name} becomes <span className="font-mono text-fg">{s.dmarc.fix}</span>
                     </div>
                     <div>
-                      Mail that fails DMARC then goes to spam. First check that everything sending as {domain.name} passes it: OpenInbox&apos;s providers and any other service, such as a newsletter tool.
+                      Mail that fails DMARC then goes to spam. First check that everything sending as {domain.name} passes it: Mailio&apos;s providers and any other service, such as a newsletter tool.
                       {s.dmarc.record && /rua=/i.test(s.dmarc.record) ? ' The DMARC reports your record already asks for show which mail passes.' : ''}
                     </div>
                     <div className="flex gap-2">
@@ -636,7 +636,7 @@ function AppDomainDialog({ domain, onClose, onDone }: { domain: DomainInfo; onCl
     >
       {result ? (
         <Alert tone="success" title="Attached">
-          OpenInbox will answer at{' '}
+          Mailio will answer at{' '}
           <a href={result} className="font-medium underline" target="_blank" rel="noreferrer">
             {result}
           </a>{' '}
@@ -748,7 +748,7 @@ function AddDomainDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (
         open
         onClose={onAdded}
         title={done ? `${zone?.name ?? 'The domain'} is ready` : `Setting up ${zone?.name ?? 'the domain'}`}
-        description={done ? 'Mail for this domain now arrives in OpenInbox. Create inboxes for it on the Inboxes page.' : 'Keep this open. It takes about 30 seconds.'}
+        description={done ? 'Mail for this domain now arrives in Mailio. Create inboxes for it on the Inboxes page.' : 'Keep this open. It takes about 30 seconds.'}
         footer={
           <Button variant="primary" onClick={onAdded} disabled={busy}>
             {done ? 'Done' : 'Close'}
@@ -778,7 +778,7 @@ function AddDomainDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (
       open
       onClose={onClose}
       title="Add a domain"
-      description="Pick one of the zones the Cloudflare token can see. OpenInbox turns on Email Routing, routes its mail here and adds DMARC if it's missing."
+      description="Pick one of the zones the Cloudflare token can see. Mailio turns on Email Routing, routes its mail here and adds DMARC if it's missing."
       footer={
         available.length ? (
           <>
@@ -846,15 +846,15 @@ function AddDomainDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (
                   </div>
                 ))}
               </div>
-              <Checkbox checked={replaceMx} onChange={setReplaceMx} label="Replace them and move this domain's mail to OpenInbox" />
+              <Checkbox checked={replaceMx} onChange={setReplaceMx} label="Replace them and move this domain's mail to Mailio" />
             </div>
           )}
           {mx?.relayed && (
             <Alert tone="neutral">
-              {mx.name} is in your “{mx.account?.name}” Cloudflare account. Email Routing there can only hand mail to a Worker in the same account, so OpenInbox installs a small relay Worker in it that passes each message here.
+              {mx.name} is in your “{mx.account?.name}” Cloudflare account. Email Routing there can only hand mail to a Worker in the same account, so Mailio installs a small relay Worker in it that passes each message here.
             </Alert>
           )}
-          {!!mx?.conflicts.length && <Alert tone="neutral">{mx.conflicts.map((c) => c.address).join(', ')} have their own routing rules and will bypass OpenInbox until disabled.</Alert>}
+          {!!mx?.conflicts.length && <Alert tone="neutral">{mx.conflicts.map((c) => c.address).join(', ')} have their own routing rules and will bypass Mailio until disabled.</Alert>}
           <p className="mt-1 text-xs text-faint">You can re-run or repair setup from this page at any time.</p>
         </div>
       )}

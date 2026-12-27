@@ -1,4 +1,4 @@
-// Phones connected to this account: the OpenInbox app, connected by scanning a QR code shown here
+// Phones connected to this account: the Mailio app, connected by scanning a QR code shown here
 // (services/devices.ts on the server). The phone never sees the password, and a code is useless
 // until the person allows the phone that claimed it. An admin may also give the phone admin access.
 import { useState, type ReactNode } from 'react';
@@ -50,7 +50,7 @@ export function Phones() {
       <CardHeader
         icon={<Smartphone className="h-5 w-5" />}
         title="Phones"
-        description="The OpenInbox app. Connect it by scanning a code; your password never goes into the app."
+        description="The Mailio app. Connect it by scanning a code; your password never goes into the app."
         action={
           <Button size="sm" variant="primary" loading={busy === 'pair'} onClick={start}>
             Connect a phone
@@ -170,11 +170,11 @@ function PairDialog({ pairing, onClose, onNewCode, onConnected }: { pairing: Pai
       {view === 'waiting' && (
         <div className="space-y-4">
           <p className="text-sm text-muted">
-            Open the OpenInbox app on your phone, tap <span className="font-medium text-fg">Scan QR code</span> and point the camera at this code.
+            Open the Mailio app on your phone, tap <span className="font-medium text-fg">Scan QR code</span> and point the camera at this code.
           </p>
           <div
             role="img"
-            aria-label="QR code for the OpenInbox app"
+            aria-label="QR code for the Mailio app"
             className="mx-auto w-52 rounded-lg bg-white p-2"
             dangerouslySetInnerHTML={{ __html: renderSVG(pairing.url, { border: 1 }) }}
           />

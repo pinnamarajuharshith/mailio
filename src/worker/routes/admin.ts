@@ -258,7 +258,7 @@ admin.post('/domains', async (c) => {
   const zone = await cf.get<{ id: string; name: string }>(`/zones/${input.zoneId}`);
   const inspection = await inspectZone(cf, input.zoneId, settings);
   if (inspection.mxState === 'other' && !input.replaceMx) {
-    throw new HttpError(409, 'mx_conflict', `${zone.name} already receives mail elsewhere. Confirm that OpenInbox should take over its mail.`, { mx: inspection.mx });
+    throw new HttpError(409, 'mx_conflict', `${zone.name} already receives mail elsewhere. Confirm that Mailio should take over its mail.`, { mx: inspection.mx });
   }
   const d = await createDomain(c.env.DB, zone, input.replaceMx, inspection.relayed ? inspection.account!.id : null);
   await audit(c.env.DB, { userId: currentUser(c).id, action: 'domain.added', target: zone.name, ip: clientIp(c) });
@@ -558,17 +558,17 @@ admin.post('/storage/bucket', async (c) => {
   const settings = await settingsOf(c);
   const cf = await requireCf(c.env, settings);
   const { bucket } = (await c.req.json()) as { bucket?: string };
-  const name = (bucket || 'openinbox-mail').toLowerCase();
+  const name = (bucket || 'mailio-mail').toLowerCase();
   if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(name)) throw badRequest('Bucket names use 3-63 lowercase letters, digits and dashes.');
   await ensureBucket(cf, settings.cfAccountId!, name);
   return c.json({ bucket: name });
 });
 
-// Turns attachments on with S3 keys derived from OpenInbox's own Cloudflare token, creating the
+// Turns attachments on with S3 keys derived from Mailio's own Cloudflare token, creating the
 // bucket if needed: no keys to create or paste.
 admin.post('/storage/r2/token', webOnly, async (c) => {
   const settings = await settingsOf(c);
-  if (!settings.cfAccountId) throw conflict('OpenInbox does not know your Cloudflare account yet.');
+  if (!settings.cfAccountId) throw conflict('Mailio does not know your Cloudflare account yet.');
   const cf = await requireCf(c.env, settings);
   const token = (await cfToken(c.env, settings))!;
   const { bucket } = await body(c, r2BucketSchema);
@@ -586,7 +586,7 @@ admin.post('/storage/r2/token', webOnly, async (c) => {
 
 admin.post('/storage/r2', webOnly, async (c) => {
   const settings = await settingsOf(c);
-  if (!settings.cfAccountId) throw conflict('OpenInbox does not know your Cloudflare account yet.');
+  if (!settings.cfAccountId) throw conflict('Mailio does not know your Cloudflare account yet.');
   const input = await body(c, r2Schema);
   const config: R2Config = { accountId: settings.cfAccountId, bucket: input.bucket, accessKeyId: input.accessKeyId, secretAccessKey: input.secretAccessKey };
   try {
@@ -628,6 +628,8 @@ admin.get('/settings', async (c) => {
     instanceName: s.instanceName,
     logoUrl: s.logoUrl,
     faviconUrl: s.faviconUrl,
+    signatureLogoUrl: s.signatureLogoUrl,
+    companyWebsite: s.companyWebsite,
     maxInboundMb: s.maxInboundMb,
     trashRetentionDays: s.trashRetentionDays,
     spamRetentionDays: s.spamRetentionDays,
@@ -680,7 +682,7 @@ admin.post('/reencrypt', webOnly, async (c) => {
   await saveSettings(db, {
     cfTokenEnc: s.cfTokenEnc ? await encrypt(env, await decrypt(env, s.cfTokenEnc)) : null,
     r2Enc: s.r2Enc ? await encrypt(env, await decrypt(env, s.r2Enc)) : null,
-    keyCheck: await encrypt(env, 'openinbox'),
+    keyCheck: await encrypt(env, 'mailio'),
   });
   await audit(db, { userId: currentUser(c).id, action: 'crypto.reencrypted', details: { count }, ip: clientIp(c) });
   return c.json({ ok: true, count });
@@ -710,7 +712,7 @@ admin.get('/mailflow', async (c) => {
   return c.json(rows.map((r) => ({ id: r.id, at: r.received_at, from: r.mail_from, to: r.rcpt_to, subject: r.subject, size: r.size, status: r.status, reason: r.reason })));
 });
 
-// Cloudflare's own Email Routing log: includes mail rejected before it reached OpenInbox.
+// Cloudflare's own Email Routing log: includes mail rejected before it reached Mailio.
 admin.get('/mailflow/cloudflare', async (c) => {
   const settings = await settingsOf(c);
   const cf = await requireCf(c.env, settings);
@@ -838,7 +840,7 @@ admin.post('/notify-webhooks/test', async (c) => {
       event: h.events[0],
       mailbox: sample,
       to: sample,
-      from: { name: 'OpenInbox', address: currentUser(c).email },
+      from: { name: 'Mailio', address: currentUser(c).email },
       subject: 'Test notification',
       snippet: 'If you can read this, the webhook works.',
       date: Date.now(),
@@ -879,7 +881,7 @@ admin.delete('/blocked/:id', async (c) => {
 
 admin.get('/forwarding', async (c) => c.json(await forwardDestinations(c.env, await settingsOf(c), 'always')));
 
-// Cloudflare's forwarding rules for single addresses, which bypass OpenInbox (services/forwarding.ts).
+// Cloudflare's forwarding rules for single addresses, which bypass Mailio (services/forwarding.ts).
 admin.get('/forwarding/rules', async (c) => c.json(await forwardRules(c.env, await settingsOf(c))));
 
 admin.post('/forwarding/rules/move', async (c) => {

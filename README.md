@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/logos/openinbox-lockup-dark.png">
-  <img src="assets/logos/openinbox-lockup-light.png" width="320" alt="OpenInbox">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logos/mailio-lockup-dark.png">
+  <img src="assets/logos/mailio-lockup-light.png" width="220" alt="Mailio">
 </picture>
 
 ### Free, unlimited business email on your own domains
@@ -10,7 +10,7 @@
 Unlimited users, mailboxes, aliases and domains, hosted entirely in your own free Cloudflare account.<br>
 No per-seat fees, no servers to run, no vendor holding your mail.
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/sums001/OpenInbox)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/pinnamarajuharshith/mailio)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-6366f1.svg)](LICENSE)
 ![Runs on Cloudflare Workers](https://img.shields.io/badge/runs%20on-Cloudflare%20Workers-f38020?logo=cloudflare&logoColor=white)
@@ -21,14 +21,12 @@ No per-seat fees, no servers to run, no vendor holding your mail.
 
 </div>
 
-![OpenInbox: unlimited business email, forever free](assets/openinbox-social-preview-1280x640.png)
-
 > [!WARNING]
-> **OpenInbox is in beta.** It may have bugs and needs extensive testing. Try it on a spare domain before you rely on it for important mail. See [Project status](#project-status).
+> **Mailio is in beta.** It may have bugs and needs extensive testing. Try it on a spare domain before you rely on it for important mail. See [Project status](#project-status).
 
 ## Contents
 
-- [Why OpenInbox](#why-openinbox)
+- [Why Mailio](#why-mailio)
 - [Who it's for](#who-its-for)
 - [Features](#features)
 - [Screenshots](#screenshots)
@@ -43,11 +41,11 @@ No per-seat fees, no servers to run, no vendor holding your mail.
 - [Contributing](#contributing)
 - [License](#license)
 
-## Why OpenInbox
+## Why Mailio
 
-Business email usually costs a few dollars per user per month, every month. OpenInbox gives you the same thing for free: one Cloudflare Worker and one D1 database, deployed into **your** Cloudflare account with a single click. You own the data and the domains, and adding the tenth or the hundredth user costs nothing.
+Business email usually costs a few dollars per user per month, every month. Mailio gives you the same thing for free: one Cloudflare Worker and one D1 database, deployed into **your** Cloudflare account with a single click. You own the data and the domains, and adding the tenth or the hundredth user costs nothing.
 
-| | Typical hosted email | OpenInbox |
+| | Typical hosted email | Mailio |
 | --- | --- | --- |
 | **Price** | Per user, per month | Free on Cloudflare's free plan |
 | **Users and mailboxes** | Paid seats | Unlimited |
@@ -57,7 +55,7 @@ Business email usually costs a few dollars per user per month, every month. Open
 
 ## Who it's for
 
-| Who | What OpenInbox gives them |
+| Who | What Mailio gives them |
 | --- | --- |
 | **Solo and indie developers** | `you@yourproduct.com` for every side project, without paying for each one |
 | **Small businesses and startups** | Shared `support@`, `sales@` and `billing@` for a growing team, with no per-seat bill |
@@ -66,7 +64,7 @@ Business email usually costs a few dollars per user per month, every month. Open
 | **Families and personal domains** | A mailbox for everyone on `yourname.com` |
 | **Privacy-minded people and self-hosters** | Mail in your own account, running code you can read |
 
-OpenInbox is built for everyday conversations. It is not a bulk or marketing sender (see [Use it responsibly](#use-it-responsibly)).
+Mailio is built for everyday conversations. It is not a bulk or marketing sender (see [Use it responsibly](#use-it-responsibly)).
 
 ## Features
 
@@ -75,11 +73,11 @@ OpenInbox is built for everyday conversations. It is not a bulk or marketing sen
 - Send through Resend, Brevo, Mailjet, Cloudflare Email Sending or any SMTP server. When one provider hits its free limit, mail falls back to another.
 - Optionally, mail your other apps send through Resend (over its SMTP or API) counts toward its limit, and shows in Sent when it comes from an address with a mailbox.
 - Threads, All Mail, search (`from:` `has:attachment` `before:`), labels, filters, snooze, scheduled and undo send.
-- Forwarding: keep the mail here and forward a copy to Gmail or any other address. Cloudflare does the forwarding, so it doesn't use your sending quota. Addresses already verified in Cloudflare show up, and Cloudflare forwarding rules for single addresses (which bypass OpenInbox) can be turned off or moved in, keeping their forward.
+- Forwarding: keep the mail here and forward a copy to Gmail or any other address. Cloudflare does the forwarding, so it doesn't use your sending quota. Addresses already verified in Cloudflare show up, and Cloudflare forwarding rules for single addresses (which bypass Mailio) can be turned off or moved in, keeping their forward.
 - Notification webhooks for new mail and spam: a Discord message, or JSON for n8n, Zapier or your own code, in **Admin → Mail flow → Webhooks**.
 - Command palette and keyboard shortcuts that work with screen readers, dark mode, mobile layout.
 - [Inbox API](API.md): per-user API keys to read, search, organize and send mail from scripts and apps, and an [MCP endpoint](API.md#mcp-for-ai-agents) for AI agents.
-- Push notifications for new mail on phones and desktops, even with OpenInbox closed: **Settings → Theme and notifications**.
+- Push notifications for new mail on phones and desktops, even with Mailio closed: **Settings → Theme and notifications**.
 - Optional open and click tracking of all sent mail (one switch in Admin → Settings), with Apple Mail prefetches and link scanners counted apart from people.
 
 **Teams**
@@ -89,7 +87,7 @@ OpenInbox is built for everyday conversations. It is not a bulk or marketing sen
 **Admin**
 - Dashboard with traffic, free-tier usage and delivery and audit logs.
 - Domain health checks with one-click repair. DNS records (SPF, DKIM, DMARC) are written for you.
-- A sender logo per domain ([BIMI](https://bimigroup.org/)): upload a square SVG and OpenInbox hosts it and writes the `default._bimi` record.
+- A sender logo per domain ([BIMI](https://bimigroup.org/)): upload a square SVG and Mailio hosts it and writes the `default._bimi` record.
 
 **Security**
 - HTML mail is sanitized and sandboxed, and remote images are blocked until you allow them.
@@ -129,7 +127,7 @@ OpenInbox is built for everyday conversations. It is not a bulk or marketing sen
 
 ## How it works
 
-Everything runs inside your own Cloudflare account. There is no OpenInbox server in between.
+Everything runs inside your own Cloudflare account. There is no Mailio server in between.
 
 | Part | What it does |
 | --- | --- |
@@ -151,7 +149,7 @@ Everything runs inside your own Cloudflare account. There is no OpenInbox server
 
 **1. Click Deploy to Cloudflare**, then **Deploy**. The form asks for nothing else. Keep the default names or change them.
 
-**2. Open the Worker's `workers.dev` address.** The setup page asks for a Cloudflare API token, which OpenInbox uses to set up Email Routing and DNS for you. Click **Create token**: Cloudflare opens with every permission filled in, so you only click **Continue to summary → Create Token** and paste the token back. It is stored encrypted.
+**2. Open the Worker's `workers.dev` address.** The setup page asks for a Cloudflare API token, which Mailio uses to set up Email Routing and DNS for you. Click **Create token**: Cloudflare opens with every permission filled in, so you only click **Continue to summary → Create Token** and paste the token back. It is stored encrypted.
 
 > [!TIP]
 > If the Worker shows no `workers.dev` URL, turn it on in the Worker's **Settings → Domains & Routes**.
@@ -185,7 +183,7 @@ A domain whose mail goes somewhere else is left for you to add, since taking it 
 </table>
 
 <details>
-<summary>The token's permissions (filled in for you by <a href="https://dash.cloudflare.com/?to=/:account/api-tokens&amp;permissionGroupKeys=%5B%7B%22key%22%3A%22c8fed203ed3043cba015a93ad1616f1f%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%224755a26eedb94da69e1066d98aa820be%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%223030687196b94b638145a3953da2b699%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%2279b3ec0d10ce4148a8f8bdc0cc5f97f2%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%2228f4b596e7d643029c524985477ae49a%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%229c88f9c5bce24ce7af9a958ba9c504db%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22e086da7e2179491d91ee5f35b3ca210a%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22e4589eb09e63436686cd64252a3aebeb%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%225df633d6b41c42bcaf5b4a62b9d14b64%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22b89a480218d04ceb98b4fe57ca29dc1f%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22c1fde68c7bcc44588cbb6ddbc16d6480%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22bf7481a1826f439697cb59a20b22293e%22%2C%22type%22%3A%22edit%22%7D%5D&amp;name=OpenInbox">this link</a>)</summary>
+<summary>The token's permissions (filled in for you by <a href="https://dash.cloudflare.com/?to=/:account/api-tokens&amp;permissionGroupKeys=%5B%7B%22key%22%3A%22c8fed203ed3043cba015a93ad1616f1f%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%224755a26eedb94da69e1066d98aa820be%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%223030687196b94b638145a3953da2b699%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%2279b3ec0d10ce4148a8f8bdc0cc5f97f2%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%2228f4b596e7d643029c524985477ae49a%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%229c88f9c5bce24ce7af9a958ba9c504db%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22e086da7e2179491d91ee5f35b3ca210a%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22e4589eb09e63436686cd64252a3aebeb%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%225df633d6b41c42bcaf5b4a62b9d14b64%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22b89a480218d04ceb98b4fe57ca29dc1f%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22c1fde68c7bcc44588cbb6ddbc16d6480%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22bf7481a1826f439697cb59a20b22293e%22%2C%22type%22%3A%22edit%22%7D%5D&amp;name=Mailio">this link</a>)</summary>
 
 | Scope | Permission | Access | |
 | --- | --- | --- | --- |
@@ -207,7 +205,7 @@ A domain whose mail goes somewhere else is left for you to add, since taking it 
 <details>
 <summary>Domains in another Cloudflare account</summary>
 
-Email Routing hands a domain's mail only to a Worker in that domain's own Cloudflare account. For a domain in another account, OpenInbox installs a small relay Worker there (`openinbox-relay`) that passes each message to OpenInbox over HTTPS. Mail, filters, spam handling and auto-replies work as for any other domain.
+Email Routing hands a domain's mail only to a Worker in that domain's own Cloudflare account. For a domain in another account, Mailio installs a small relay Worker there (`mailio-relay`) that passes each message to Mailio over HTTPS. Mail, filters, spam handling and auto-replies work as for any other domain.
 
 - **The token must reach the other account.** The default setup link creates an account token, which sees only its own account. Use **My domains are in more than one Cloudflare account** in setup, or **Create a token for all your accounts** on the Cloudflare card in **Admin → Integrations**, instead: it makes a user token for all your accounts and zones. That token can change Workers and DNS in every account you belong to, so use it only if they're all yours. Then **Admin → Domains → Add a domain** lists the other account's zones with the account's name.
 - **The relay calls the app's address**: the **App address** in **Admin → Settings**, or the one setup ran from. Changing it there updates the relays. If one still calls the old address, the domain's checks say so and **Repair** fixes it.
@@ -231,14 +229,14 @@ Mail is stored text-only by default, and attachments are kept only on messages u
 ## Use it responsibly
 
 > [!CAUTION]
-> OpenInbox is for real conversations with people who expect to hear from you. It is **not** a tool for cold outreach, bulk marketing, purchased lists or spam automation, and it must not be used that way.
+> Mailio is for real conversations with people who expect to hear from you. It is **not** a tool for cold outreach, bulk marketing, purchased lists or spam automation, and it must not be used that way.
 
 - **Provider bans.** Resend, Brevo, Mailjet and other providers have strict anti-spam and acceptable-use policies. High bounce or complaint rates, unsolicited mail, or getting around daily limits (for example by opening many free accounts) can get your sending account **suspended or permanently banned**. It can also hurt your domain's reputation, so that even your normal mail lands in spam.
 - **Cloudflare's terms apply too.** Abusing Email Routing or Workers can get features or your whole account restricted.
 - **Stay within the free tiers.** If you genuinely need more volume, move to a paid plan with your provider rather than stretching free accounts.
 - **Follow anti-spam laws** such as CAN-SPAM, GDPR and CASL. Send only to people who agreed to hear from you, and honour unsubscribe requests.
 
-You are responsible for the mail you send. The OpenInbox maintainers accept no liability for suspended accounts, blocked domains or misuse.
+You are responsible for the mail you send. The Mailio maintainers accept no liability for suspended accounts, blocked domains or misuse.
 
 ## Updating
 
@@ -260,7 +258,7 @@ Your mail lives only in your Cloudflare account. [BACKUP.md](BACKUP.md) covers w
 | Mail not arriving or not sending | Start with **Admin → Domains → Check health** and **Admin → Mail flow** |
 | No logo next to my mail | Mail apps show a [BIMI](https://bimigroup.org/) logo only when the domain's DMARC policy is `p=quarantine` or `p=reject`; **Admin → Domains → Sender logo** shows what is missing. Gmail and Apple Mail also need a mark certificate (VMC or CMC). Without one, Gmail may show the photo of a Google Account created for that address |
 | A forwarding address stays **Pending** | Its owner has to click the link in Cloudflare's verification email. If adding the address fails, the API token needs **Account → Email Routing Addresses → Edit** |
-| No push notifications on iPhone or iPad | Safari sends them only to an installed web app (iOS 16.4 or later): tap **Share → Add to Home Screen**, open OpenInbox from the Home Screen, then turn on notifications in **Settings → Theme and notifications**. On Android and desktop browsers they work from the browser itself; check that the site may show notifications |
+| No push notifications on iPhone or iPad | Safari sends them only to an installed web app (iOS 16.4 or later): tap **Share → Add to Home Screen**, open Mailio from the Home Screen, then turn on notifications in **Settings → Theme and notifications**. On Android and desktop browsers they work from the browser itself; check that the site may show notifications |
 | Locked out of the owner account | On the sign-in page, choose **Owner locked out?** and enter the owner email and your recovery key |
 | "A repository with that name already exists" on the Deploy form | An earlier deploy already made that repo. Change **Project name**, or [update](#updating) the existing instance instead |
 
@@ -275,11 +273,11 @@ Ideas and pull requests for any of these are welcome.
 
 ## Project status
 
-OpenInbox is young and under active development. **It may have bugs and needs extensive testing** across different domains, providers, mail clients and Cloudflare account setups before you rely on it for important mail.
+Mailio is young and under active development. **It may have bugs and needs extensive testing** across different domains, providers, mail clients and Cloudflare account setups before you rely on it for important mail.
 
 - Try it on a spare domain first.
 - Keep your recovery key safe.
-- [Open an issue](https://github.com/sums001/OpenInbox/issues) when something breaks.
+- [Open an issue](https://github.com/pinnamarajuharshith/mailio/issues) when something breaks.
 
 The project is open for collaboration. Testers, bug reports, fixes, new sending providers and help with the roadmap are all very welcome.
 
@@ -311,7 +309,7 @@ RESEND_API_BASE=http://127.0.0.1:8790/resend
 BREVO_API_BASE=http://127.0.0.1:8790/brevo
 MAILJET_API_BASE=http://127.0.0.1:8790/mailjet
 GITHUB_API_BASE=http://127.0.0.1:8790/github
-WORKER_NAME=openinbox
+WORKER_NAME=mailio
 ```
 
 ### Security

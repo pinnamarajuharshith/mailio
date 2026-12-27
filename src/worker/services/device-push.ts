@@ -1,4 +1,4 @@
-// New-mail alerts on phones connected by QR code (the OpenInbox mobile app). The phone registers an
+// New-mail alerts on phones connected by QR code (the Mailio mobile app). The phone registers an
 // Expo push token (POST /api/v1/device/push); new mail landing in an inbox then sends the phones of
 // that inbox's members an alert through Expo's push service, which hands it to Google's or Apple's.
 //

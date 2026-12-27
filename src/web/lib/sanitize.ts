@@ -3,7 +3,7 @@
 // remote loads (tracking pixels, fonts, CSS) until the user allows images.
 import DOMPurify from 'dompurify';
 import type { Attachment } from './types';
-import { cleanSignatureStyle, isSafeSignatureUrl, SIGNATURE_ATTRS, SIGNATURE_DROP_WITH_CONTENT, SIGNATURE_TAGS } from '../../shared/signature';
+import { applySignatureName, cleanSignatureStyle, isSafeSignatureUrl, SIGNATURE_ATTRS, SIGNATURE_DROP_WITH_CONTENT, SIGNATURE_TAGS } from '../../shared/signature';
 
 export interface SanitizedMail {
   html: string;
@@ -189,8 +189,9 @@ function inlineStyleBlocks(html: string): string {
 
 // A mailbox signature (plain text or HTML) as safe HTML. Used on preview, save and send, so a
 // signature stored before this cleaning existed is cleaned too. The Worker cleans it again on
-// save with the same allowlist.
-export function cleanSignature(raw: string): string {
+// save with the same allowlist. Pass displayName when rendering to resolve {{name}} placeholders;
+// omit it on save so placeholders stay dynamic.
+export function cleanSignature(raw: string, displayName?: string): string {
   const looksHtml = /<\/?[a-z][\s\S]*>/i.test(raw);
   const html = looksHtml ? inlineStyleBlocks(raw) : raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>');
   DOMPurify.addHook('uponSanitizeAttribute', (_node, data) => {
@@ -214,7 +215,7 @@ export function cleanSignature(raw: string): string {
   });
   DOMPurify.removeHook('afterSanitizeAttributes');
   DOMPurify.removeHook('uponSanitizeAttribute');
-  return clean;
+  return displayName === undefined ? clean : applySignatureName(clean, displayName);
 }
 
 // Splits plain text into the new part and the quoted history (lines starting with ">", or an

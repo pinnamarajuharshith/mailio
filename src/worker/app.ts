@@ -62,7 +62,7 @@ app.use('*', async (c, next) => {
 
 // The Inbox API authenticates with a key in the Authorization header, never with cookies, so
 // apps running in a browser, on any site, may call it (like GitHub's API): the browser adds no
-// credential to these requests. /health lets such an app check an address is OpenInbox. The admin
+// credential to these requests. /health lets such an app check an address is Mailio. The admin
 // API for phones (/v1/admin) also changes and deletes things.
 const API_CORS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',

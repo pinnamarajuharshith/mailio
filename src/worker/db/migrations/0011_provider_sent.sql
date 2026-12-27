@@ -1,6 +1,6 @@
--- Mail a provider reports sending that OpenInbox didn't send: another app using the same Resend
+-- Mail a provider reports sending that Mailio didn't send: another app using the same Resend
 -- account, for example over SMTP (issue #17). The webhook notes it here and the cron imports it a
--- minute later, once OpenInbox's own sends have stored their provider IDs and can be told apart.
+-- minute later, once Mailio's own sends have stored their provider IDs and can be told apart.
 CREATE TABLE provider_sent (
   provider_id INTEGER NOT NULL REFERENCES providers (id) ON DELETE CASCADE,
   provider_message_id TEXT NOT NULL,

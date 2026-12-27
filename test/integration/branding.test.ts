@@ -70,10 +70,49 @@ describe('custom branding', () => {
       'logo.svg',
     ];
     for (const url of rejected) {
-      for (const field of ['logoUrl', 'faviconUrl']) {
+      for (const field of ['logoUrl', 'faviconUrl', 'signatureLogoUrl']) {
         expect(await admin.status('PATCH', '/api/admin/settings', { [field]: url }), `${field}=${url}`).toBe(400);
       }
     }
     expect(await branding()).toEqual({ logoUrl: LOGO, faviconUrl: FAVICON });
+  });
+
+  it('saves signature branding in admin settings and reflects it dynamically in template signatures', async () => {
+    await admin.patch('/api/admin/settings', {
+      instanceName: 'Aetheria Technologies',
+      signatureLogoUrl: 'https://aetheriatechnologies.com/favicon.png',
+      companyWebsite: 'https://aetheriatechnologies.com',
+    });
+    const session = await admin.get('/api/auth/session');
+    expect(session.signatureLogoUrl).toBe('https://aetheriatechnologies.com/favicon.png');
+    expect(session.companyWebsite).toBe('https://aetheriatechnologies.com');
+    expect(await admin.status('PATCH', '/api/admin/settings', { companyWebsite: 'http://insecure.example' })).toBe(400);
+
+    const [box] = (await admin.get('/api/mailboxes')) as { id: number; address: string }[];
+    await admin.patch(`/api/mailboxes/${box.id}/settings`, {
+      displayName: 'Harshith Varma',
+      signatureProfile: {
+        mode: 'template',
+        title: 'Lead Systems Architect',
+        phone: '+91 98765 43210',
+      },
+    });
+
+    const settings = await admin.get(`/api/mailboxes/${box.id}/settings`);
+    expect(settings.signatureProfile).toEqual({
+      mode: 'template',
+      title: 'Lead Systems Architect',
+      phone: '+91 98765 43210',
+    });
+    expect(settings.signature).toContain('Harshith Varma');
+    expect(settings.signature).toContain('Lead Systems Architect');
+    expect(settings.signature).toContain('https://aetheriatechnologies.com/favicon.png');
+    expect(settings.signature).toContain('href="tel:+919876543210"');
+
+    // Updating admin branding immediately updates the mailbox list signature without re-saving the mailbox.
+    await admin.patch('/api/admin/settings', { companyWebsite: 'https://new.aetheria.example' });
+    const [updatedBox] = (await admin.get('/api/mailboxes')) as { signature: string }[];
+    expect(updatedBox.signature).toContain('https://new.aetheria.example');
+    expect(updatedBox.signature).toContain('www.new.aetheria.example');
   });
 });

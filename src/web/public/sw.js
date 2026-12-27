@@ -1,4 +1,4 @@
-// OpenInbox Service Worker for Web Push notifications
+// Mailio Service Worker for Web Push notifications
 self.addEventListener('install', () => {
   self.skipWaiting();
 });
@@ -17,14 +17,14 @@ self.addEventListener('push', (event) => {
     }
   }
 
-  const title = data.title || 'OpenInbox';
+  const title = data.title || 'Mailio';
   const options = {
     body: data.body || 'New message received',
     icon: data.icon || '/icon-192.png',
     // Android draws the badge as a white silhouette in the status bar; a full-colour icon there
     // turns into a plain white square.
     badge: '/badge-96.png',
-    tag: data.tag || 'openinbox-mail',
+    tag: data.tag || 'mailio-mail',
     renotify: true,
     data: {
       url: data.url || '/mail',

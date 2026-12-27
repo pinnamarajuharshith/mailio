@@ -140,6 +140,7 @@ export function ThreadView({
   const startReply = (m: Message, kind: ReplyKind) => {
     if (!mailbox) return;
     const from = replyFrom(m, mailbox);
+    const fromDisplayName = mailbox.addresses.find((a) => a.address.toLowerCase() === from.toLowerCase())?.displayName || mailbox.displayName;
     const { to, cc } = kind === 'forward' ? { to: [], cc: [] } : replyRecipients(m, kind === 'replyAll', own);
     const body = kind === 'forward' ? forwardHtml(m) : quoteHtml(m);
     setCompose({
@@ -150,7 +151,7 @@ export function ThreadView({
       cc,
       bcc: [],
       subject: kind === 'forward' ? (/^fwd?:/i.test(m.subject) ? m.subject : `Fwd: ${m.subject}`) : /^re:/i.test(m.subject) ? m.subject : `Re: ${m.subject}`,
-      html: withSignature(body, mailbox.signature),
+      html: withSignature(body, mailbox.signature, fromDisplayName),
       replyToMessageId: kind === 'forward' ? null : m.id,
       attachments: kind === 'forward' ? m.attachments.filter((a) => a.stored && !a.inline).map((a) => ({ key: `att-${a.id}`, attachmentId: a.id, filename: a.filename, size: a.size })) : [],
       title: kind === 'forward' ? 'Forward' : kind === 'replyAll' ? 'Reply all' : 'Reply',

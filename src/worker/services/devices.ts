@@ -1,4 +1,4 @@
-// Connecting a phone (the OpenInbox mobile app) by QR code, without typing a password into it.
+// Connecting a phone (the Mailio mobile app) by QR code, without typing a password into it.
 //
 //   1. The signed-in web app creates a pairing: a code for the QR code, and a short code for
 //      typing by hand. Both work once, for 5 minutes.
@@ -65,7 +65,7 @@ export async function createPairing(env: Env, userId: number, server: string) {
     now,
     now + TTL,
   );
-  return { id, url: `openinbox://pair?${new URLSearchParams({ v: '1', server, code })}`, shortCode, expiresAt: now + TTL };
+  return { id, url: `mailio://pair?${new URLSearchParams({ v: '1', server, code })}`, shortCode, expiresAt: now + TTL };
 }
 
 export type PairingStatus = 'waiting' | 'claimed' | 'approved' | 'denied' | 'expired';

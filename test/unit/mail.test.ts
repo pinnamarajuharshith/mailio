@@ -4,6 +4,7 @@ import { decodeParam, decodeWords, parseStructured } from '../../src/worker/mail
 import { parseAddressList, stripPlusTag } from '../../src/worker/mail/address';
 import { htmlToText, makeSnippet } from '../../src/worker/mail/html';
 import { sanitizeSignature } from '../../src/worker/mail/signature';
+import { applySignatureName, buildSignatureHtml, hasSignatureNamePlaceholder, replaceNameWithPlaceholder, resolveSignatureLogoUrl } from '../../src/shared/signature';
 import { textToSafeHtml } from '../../src/web/lib/linkify';
 import { applyTracking, classifyHit } from '../../src/worker/mail/tracking';
 import { sentStatus } from '../../src/web/lib/mail';
@@ -280,6 +281,93 @@ describe('signature sanitizer', () => {
     for (const kept of ['cellpadding="0"', 'border-collapse:collapse', 'bgcolor="#f5f7fa"', 'background:#f5f7fa', 'display:block', 'display:inline-block', 'border-radius:8px', 'src="https://cdn.example.com/logo.png"', 'href="tel:+15550100"']) {
       expect(out).toContain(kept);
     }
+  });
+
+  it('preserves sender name placeholders when sanitizing on save', async () => {
+    const out = await sanitizeSignature('<div>{{name}}</div><p>{{ senderName }}</p>');
+    expect(out).toBe('<div>{{name}}</div><p>{{ senderName }}</p>');
+  });
+});
+
+describe('signature sender name placeholders', () => {
+  it('detects {{name}} and {{senderName}} case-insensitively', () => {
+    expect(hasSignatureNamePlaceholder('<div>{{name}}</div>')).toBe(true);
+    expect(hasSignatureNamePlaceholder('<div>{{ senderName }}</div>')).toBe(true);
+    expect(hasSignatureNamePlaceholder('<div>{{NAME}}</div>')).toBe(true);
+    expect(hasSignatureNamePlaceholder('<div>Harshith Varma</div>')).toBe(false);
+  });
+
+  it('replaces placeholders with HTML-escaped sender name and ignores $-tokens', () => {
+    expect(applySignatureName('<div>{{name}} — {{ senderName }}</div>', '  Harshith Varma  ')).toBe(
+      '<div>Harshith Varma — Harshith Varma</div>',
+    );
+    expect(applySignatureName('<div>{{name}}</div>', '<script>alert("x")</script> & $& $1')).toBe(
+      '<div>&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; $&amp; $1</div>',
+    );
+    expect(applySignatureName('<div>{{name}}</div>', '   ')).toBe('<div></div>');
+  });
+
+  it('replaces standalone sender name text nodes without touching tags, emails, or URLs', () => {
+    const html =
+      '<table><tr><td><div>Harshith Varma</div>' +
+      '<a href="mailto:harshith@aetheriatechnologies.com">harshith@aetheriatechnologies.com</a>' +
+      '<a href="https://aetheriatechnologies.com">www.aetheriatechnologies.com</a>' +
+      '</td></tr></table>';
+    expect(replaceNameWithPlaceholder(html, 'harshith varma')).toBe(
+      '<table><tr><td><div>{{name}}</div>' +
+        '<a href="mailto:harshith@aetheriatechnologies.com">harshith@aetheriatechnologies.com</a>' +
+        '<a href="https://aetheriatechnologies.com">www.aetheriatechnologies.com</a>' +
+        '</td></tr></table>',
+    );
+    expect(replaceNameWithPlaceholder('<div>Banner <a href="https://example.com/ann">ann@example.com</a> Ann</div>', 'Ann')).toBe(
+      '<div>Banner <a href="https://example.com/ann">ann@example.com</a> {{name}}</div>',
+    );
+    expect(replaceNameWithPlaceholder('<div>No match</div>', '')).toBe('<div>No match</div>');
+  });
+
+  it('builds the structured signature template using mailbox fields and admin branding', () => {
+    const html = buildSignatureHtml({
+      displayName: 'Harshith Varma',
+      fallbackEmail: 'harshith@aetheriatechnologies.com',
+      profile: {
+        mode: 'template',
+        title: 'Managing Partner & Lead Systems Architect',
+        phone: '+91 98765 43210',
+        greeting: 'Best regards,',
+      },
+      branding: {
+        companyName: 'Aetheria Technologies',
+        website: 'https://aetheriatechnologies.com',
+        logoUrl: '/favicon.png',
+        appUrl: 'https://mail.aetheriatechnologies.com',
+      },
+    });
+    expect(html).toContain('Best regards,');
+    expect(html).toContain('src="https://mail.aetheriatechnologies.com/favicon.png"');
+    expect(html).toContain('Aetheria Technologies');
+    expect(html).toContain('Harshith Varma');
+    expect(html).toContain('Managing Partner &amp; Lead Systems Architect');
+    expect(html).toContain('href="mailto:harshith@aetheriatechnologies.com"');
+    expect(html).toContain('href="tel:+919876543210"');
+    expect(html).toContain('+91 98765 43210');
+    expect(html).toContain('href="https://aetheriatechnologies.com"');
+    expect(html).toContain('www.aetheriatechnologies.com');
+  });
+
+  it('escapes HTML and omits optional fields in the built-in template', () => {
+    const html = buildSignatureHtml({
+      displayName: '<b>Ann</b>',
+      fallbackEmail: 'ann@example.com',
+      profile: { mode: 'template' },
+      branding: { companyName: 'Acme & Co', website: 'javascript:alert(1)', logoUrl: 'javascript:alert(1)' },
+    });
+    expect(html).toContain('&lt;b&gt;Ann&lt;/b&gt;');
+    expect(html).toContain('Acme &amp; Co');
+    expect(html).not.toContain('javascript:');
+    expect(html).not.toContain('tel:');
+    expect(html).not.toContain('<img');
+    expect(resolveSignatureLogoUrl('/logo.png', 'https://mail.example.com/')).toBe('https://mail.example.com/logo.png');
+    expect(resolveSignatureLogoUrl('//evil.test/x.png', 'https://mail.example.com')).toBeNull();
   });
 });
 

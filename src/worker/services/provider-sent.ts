@@ -1,6 +1,6 @@
-// Mail sent through a provider by something other than OpenInbox: another app using the same
+// Mail sent through a provider by something other than Mailio: another app using the same
 // Resend account, for example over SMTP (issue #17). Resend's email.sent webhook reports every
-// message; the cron picks out the ones OpenInbox didn't send a minute later, once OpenInbox's own
+// message; the cron picks out the ones Mailio didn't send a minute later, once Mailio's own
 // sends have stored their provider IDs. Each counts toward the provider's limits, so fallback
 // starts before the provider refuses mail, and when a mailbox owns the From address the message
 // shows in that mailbox's Sent.
@@ -20,7 +20,7 @@ import { bumpState } from './mailboxes';
 import { quotaStmt } from './quota';
 import { counterStmt, dailyStatStmt } from './stats';
 
-// OpenInbox stores a message's provider ID as soon as the provider accepts it; a minute covers that.
+// Mailio stores a message's provider ID as soon as the provider accepts it; a minute covers that.
 export const PROVIDER_SENT_DELAY = MINUTE;
 // Messages from an address with a mailbox are fetched from the provider, one subrequest each.
 const FETCH_PER_RUN = 5;
@@ -42,7 +42,7 @@ export interface ProviderSentEvent {
 
 const addresses = (list: string[]) => list.map(parseAddress).filter((a): a is Address => !!a);
 
-// Notes a message the provider sent, unless OpenInbox already recorded it as its own.
+// Notes a message the provider sent, unless Mailio already recorded it as its own.
 export function noteProviderSentStmt(db: D1Database, providerId: number, e: ProviderSentEvent, now = Date.now()): D1PreparedStatement | null {
   const from = parseAddress(e.from);
   if (!from) return null;
@@ -89,7 +89,7 @@ const deleteStmt = (db: D1Database, r: Row) =>
 export async function importProviderSent(env: Env, now = Date.now()): Promise<number> {
   const db = env.DB;
   const due = now - PROVIDER_SENT_DELAY;
-  // OpenInbox's own sends, noted before their provider ID was stored: already counted and shown.
+  // Mailio's own sends, noted before their provider ID was stored: already counted and shown.
   await run(
     db,
     `DELETE FROM provider_sent WHERE noted_at <= ?
@@ -115,8 +115,8 @@ export async function importProviderSent(env: Env, now = Date.now()): Promise<nu
     room.set(r.provider_id, room.get(r.provider_id)! - 1);
     toStore.push(r as Row & { mailbox_id: number });
   }
-  // Without a mailbox for the From address there is nothing to show: OpenInbox only counts it.
-  // (OpenInbox itself only sends from addresses it has mailboxes for.) The same goes for mail past
+  // Without a mailbox for the From address there is nothing to show: Mailio only counts it.
+  // (Mailio itself only sends from addresses it has mailboxes for.) The same goes for mail past
   // the day's cap. The rest waits for a later run.
   const capped = (r: Row) => r.mailbox_id !== null && !toStore.includes(r as Row & { mailbox_id: number }) && (room.get(r.provider_id) ?? 0) <= 0;
   const counted = rows
@@ -171,7 +171,7 @@ async function importOne(env: Env, r: Row & { mailbox_id: number }, now: number)
   const replyTo = email ? (addresses(email.replyTo)[0] ?? null) : null;
   const subject = (email?.subject || r.subject).replace(/[\r\n]+/g, ' ').trim().slice(0, 900);
   const html = email?.html || null;
-  const text = email ? email.text || (html ? htmlToText(html) : '') : `Sent outside OpenInbox through ${provider?.name ?? 'a provider'}. ${missing}`;
+  const text = email ? email.text || (html ? htmlToText(html) : '') : `Sent outside Mailio through ${provider?.name ?? 'a provider'}. ${missing}`;
   const snippet = email ? makeSnippet(text) : '';
   const outcome: Record<string, string> = { delivered: 'delivered', bounced: 'bounced', complained: 'complained' };
   const status = outcome[email?.lastEvent ?? ''] ?? 'sent';
@@ -180,7 +180,7 @@ async function importOne(env: Env, r: Row & { mailbox_id: number }, now: number)
   const id = newId();
   const day = dayKey(r.sent_at);
   await db.batch([
-    // A conversation of its own, in Archive like a new message written in OpenInbox; Sent is a view.
+    // A conversation of its own, in Archive like a new message written in Mailio; Sent is a view.
     db
       .prepare(
         `INSERT INTO threads (id, mailbox_id, folder, subject, subject_norm, snippet, participants, message_count, last_message_at, last_sent_at, updated_at)

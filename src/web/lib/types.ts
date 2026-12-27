@@ -11,6 +11,9 @@ export interface Session {
   instanceName: string;
   logoUrl: string | null;
   faviconUrl: string | null;
+  signatureLogoUrl: string | null;
+  companyWebsite: string | null;
+  appUrl: string | null;
   version: string;
   storageMode: 'text' | 'r2';
   remoteImages: 'block' | 'allow';
@@ -184,7 +187,7 @@ export interface ZoneInspection {
   mx: { host: string; priority?: number }[];
   mxState: 'none' | 'cloudflare' | 'other';
   routing: { enabled: boolean; status: string } | null;
-  catchAll: 'openinbox' | 'other' | 'none';
+  catchAll: 'mailio' | 'other' | 'none';
   conflicts: { address: string; action: string }[];
 }
 

@@ -44,7 +44,7 @@ export function LogoMark({ size = 28, src, className }: { size?: number; src?: s
 
 export function Logo({ name }: { name?: string }) {
   const { data: session } = useSession();
-  const displayName = name ?? session?.instanceName ?? 'OpenInbox';
+  const displayName = name ?? session?.instanceName ?? 'Mailio';
   return (
     <div className="flex items-center gap-2">
       <LogoMark />

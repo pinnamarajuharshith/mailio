@@ -67,7 +67,7 @@ function AdminLayout() {
             </Link>
           ))}
           <span className="truncate">
-            OpenInbox {session?.version} · {location.host}
+            Mailio {session?.version} · {location.host}
           </span>
         </div>
       </aside>

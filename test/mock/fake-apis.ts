@@ -28,7 +28,7 @@ export interface FakeState {
   accounts: { id: string; name: string }[];
   subdomain: string;
   scripts: Record<string, { d1: string; secrets?: Record<string, string> }>;
-  // Workers uploaded through the API (OpenInbox's relay), by "<account id>/<name>".
+  // Workers uploaded through the API (Mailio's relay), by "<account id>/<name>".
   uploads: Record<string, { source: string; metadata: { main_module: string; bindings: { type: string; name: string; text?: string }[] } }>;
   // account: the id of the account the zone is in; the first account when absent.
   zones: { id: string; name: string; status: string; account?: string }[];
@@ -78,7 +78,7 @@ export function createFakeState(): FakeState {
     denied: [],
     accounts: [{ id: 'acc_test', name: 'Test Account' }],
     subdomain: 'tester',
-    scripts: { openinbox: { d1: 'db_test' } },
+    scripts: { mailio: { d1: 'db_test' } },
     uploads: {},
     zones: [
       { id: 'zone_example', name: 'example.com', status: 'active' },
@@ -104,7 +104,7 @@ export function createFakeState(): FakeState {
     brevo: { domains: {}, emails: [], credits: 300 },
     mailjet: { dns: {}, emails: [] },
     cfSending: { entitled: true, failNext: 0, emails: [] },
-    release: { tag_name: 'v1.0.0', html_url: 'https://github.com/example/openinbox/releases/tag/v1.0.0', body: 'First release.' },
+    release: { tag_name: 'v1.0.0', html_url: 'https://github.com/example/mailio/releases/tag/v1.0.0', body: 'First release.' },
     publicTxt: {},
     publicTxtFailing: [],
     logos: {},
@@ -426,7 +426,7 @@ function zoneName(state: FakeState, zoneId: string): string {
 function graphql(body: { query: string }): Response {
   const q = body?.query ?? '';
   const account: Record<string, unknown> = {};
-  if (q.includes('workersInvocationsAdaptive')) account.workers = [{ sum: { requests: 1234, errors: 2 }, dimensions: { scriptName: 'openinbox' } }];
+  if (q.includes('workersInvocationsAdaptive')) account.workers = [{ sum: { requests: 1234, errors: 2 }, dimensions: { scriptName: 'mailio' } }];
   if (q.includes('d1AnalyticsAdaptiveGroups')) account.d1 = [{ sum: { rowsRead: 45678, rowsWritten: 901 }, dimensions: { databaseId: 'db_test' } }];
   if (q.includes('d1StorageAdaptiveGroups')) account.d1Storage = [{ max: { databaseSizeBytes: 3_500_000 }, dimensions: { databaseId: 'db_test' } }];
   if (q.includes('r2StorageAdaptiveGroups')) {

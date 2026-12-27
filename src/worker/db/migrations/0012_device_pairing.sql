@@ -1,4 +1,4 @@
--- Phones connected to an account (the OpenInbox mobile app) get an Inbox API key of their own,
+-- Phones connected to an account (the Mailio mobile app) get an Inbox API key of their own,
 -- kind 'device', listed under Settings > Devices instead of with the API keys.
 ALTER TABLE api_keys ADD COLUMN kind TEXT NOT NULL DEFAULT 'key';
 ALTER TABLE api_keys ADD COLUMN platform TEXT;

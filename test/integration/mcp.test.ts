@@ -35,7 +35,7 @@ describe('MCP endpoint', () => {
   it('initializes, and lists only the tools the key may use', async () => {
     const key = await newKey(['read']);
     const init = await rpc(key, { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } } });
-    expect(init.body.result).toMatchObject({ protocolVersion: '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'openinbox' } });
+    expect(init.body.result).toMatchObject({ protocolVersion: '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'mailio' } });
     expect((await rpc(key, { jsonrpc: '2.0', method: 'notifications/initialized' })).status).toBe(202);
 
     const list = await rpc(key, { jsonrpc: '2.0', id: 2, method: 'tools/list' });

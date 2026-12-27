@@ -67,7 +67,7 @@ export function discordPayload(hook: NotifyHook, m: NotifyMessage) {
       {
         color: m.event === 'spam' ? 0x8a8a8a : 0xf38020,
         ...(m.event === 'spam' ? { title: 'Spam' } : {}),
-        ...(f.has('link') && m.link ? { url: m.link, title: m.event === 'spam' ? 'Spam · open' : 'Open in OpenInbox' } : {}),
+        ...(f.has('link') && m.link ? { url: m.link, title: m.event === 'spam' ? 'Spam · open' : 'Open in Mailio' } : {}),
         fields,
       },
     ],
@@ -93,7 +93,7 @@ export async function sendHook(hook: NotifyHook, m: NotifyMessage): Promise<stri
   try {
     const res = await fetch(hook.url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'User-Agent': 'OpenInbox-Webhook' },
+      headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mailio-Webhook' },
       body: JSON.stringify(hook.type === 'discord' ? discordPayload(hook, m) : jsonPayload(hook, m)),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

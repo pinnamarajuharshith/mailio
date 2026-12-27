@@ -177,8 +177,8 @@ export async function handleMcp(c: Context<AppBindings>, dispatch: Dispatch): Pr
         rpcResult(msg.id, {
           protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
           capabilities: { tools: {} },
-          serverInfo: { name: 'openinbox', version: __APP_VERSION__ },
-          instructions: `OpenInbox mail for this API key's mailboxes. ${UNTRUSTED}`,
+          serverInfo: { name: 'mailio', version: __APP_VERSION__ },
+          instructions: `Mailio mail for this API key's mailboxes. ${UNTRUSTED}`,
         }),
       );
     }

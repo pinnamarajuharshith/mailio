@@ -67,7 +67,7 @@ export async function pruneSkipped(db: D1Database): Promise<void> {
 
 const relayedZone = (settings: AppSettings, z: { account?: { id: string } }) => !!(settings.cfAccountId && z.account?.id && z.account.id !== settings.cfAccountId);
 
-// Adds up to ZONES_PER_CALL zones that are not in OpenInbox yet. Their setup steps run afterwards
+// Adds up to ZONES_PER_CALL zones that are not in Mailio yet. Their setup steps run afterwards
 // (the cron, or the browser).
 export async function addNewZones(env: Env, settings: AppSettings): Promise<AutoAddResult> {
   const cf = await requireCf(env, settings);

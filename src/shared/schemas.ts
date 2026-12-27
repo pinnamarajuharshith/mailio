@@ -73,10 +73,19 @@ export const autoReplySchema = z.object({
   endAt: z.number().int().nullable().optional(),
 });
 
+export const signatureProfileSchema = z.object({
+  mode: z.enum(['template', 'custom']),
+  title: z.string().trim().max(120).optional(),
+  phone: z.string().trim().max(40).optional(),
+  email: z.string().trim().max(254).optional().refine((v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), { message: 'Enter a valid email address' }),
+  greeting: z.string().trim().max(120).optional(),
+});
+
 export const updateMailboxSchema = z.object({
   displayName: z.string().trim().max(100).optional(),
   kind: z.enum(['personal', 'shared']).optional(),
   signature: z.string().max(20_000).optional(),
+  signatureProfile: signatureProfileSchema.nullable().optional(),
   autoReply: autoReplySchema.nullable().optional(),
   forwardTo: z.array(z.string().trim().max(254)).max(5).optional(),
 });
@@ -142,10 +151,31 @@ const brandingUrl = z
   .nullable()
   .optional();
 
+const websiteUrl = z
+  .string()
+  .trim()
+  .max(200)
+  .refine(
+    (v) => {
+      if (v === '') return true;
+      try {
+        return new URL(v).protocol === 'https:';
+      } catch {
+        return false;
+      }
+    },
+    { message: 'Use an https:// URL' },
+  )
+  .transform((v) => (v === '' ? null : v))
+  .nullable()
+  .optional();
+
 export const settingsSchema = z.object({
   instanceName: z.string().trim().min(1).max(60).optional(),
   logoUrl: brandingUrl,
   faviconUrl: brandingUrl,
+  signatureLogoUrl: brandingUrl,
+  companyWebsite: websiteUrl,
   maxInboundMb: z.number().int().min(1).max(25).optional(),
   trashRetentionDays: z.number().int().min(1).max(3650).optional(),
   spamRetentionDays: z.number().int().min(1).max(3650).optional(),
